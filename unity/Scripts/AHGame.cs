@@ -249,6 +249,7 @@ public class AHGame : MonoBehaviour
         AHSettings.Apply(this);
         AHWeather.Setup(this);
         AHHollow.Late(this);      // Hollow Meadow: the old pieces inside the walls go, the townsfolk to their buildings, lamps on the roads
+        AHHollow.SweepRoads(this);   // every other open land: nothing left standing in the middle of a road
         StartCoroutine(AHSolidify.Later(this));   // whatever you could still walk through gets a blocker
         AHCrownFade.Ensure(this);   // a tree crown the camera ends up in is not drawn
         if (saved == "") ui.OpenCreator();

@@ -208,6 +208,39 @@ public static class AHRemote
                     // waittrailer: hold the queue until the filming is done
                     return AHTrailer.Busy ? "WAIT" : "done";
                 }
+            case "floors":
+                {
+                    // floors: flat slabs near the hero that stand above the ground (feet would sink into them)
+                    var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing";
+                    var pp = g.player.transform.position; var sb = new StringBuilder(); int n = 0;
+                    foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    {
+                        if (!mr.enabled || !mr.gameObject.activeInHierarchy) continue; var b = mr.bounds;
+                        if ((new Vector2(b.center.x - pp.x, b.center.z - pp.z)).magnitude > 40f) continue;
+                        if (b.max.y < 0.03f || b.max.y > 0.6f || b.size.y > 0.7f || b.size.x < 1.2f || b.size.z < 1.2f) continue;
+                        var t = mr.transform; string path = t.name; for (var pa = t.parent; pa != null; pa = pa.parent) path = pa.name + "/" + path;
+                        sb.Append("\n  top " + b.max.y.ToString("0.00") + " size " + b.size.x.ToString("0.0") + "x" + b.size.z.ToString("0.0") + " " + path); if (++n > 40) break;
+                    }
+                    return n + " slabs" + sb;
+                }
+            case "roadcheck":
+                {
+                    // roadcheck: things standing on the roads of this land
+                    var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing";
+                    var sb = new StringBuilder(); int n = 0;
+                    foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    {
+                        if (!mr.enabled || !mr.gameObject.activeInHierarchy) continue; var b = mr.bounds;
+                        if (b.size.y < 0.5f || Mathf.Max(b.size.x, b.size.z) > 20f || b.min.y > 1f) continue;
+                        Vector3 cc = b.center; cc.y = 0f;
+                        if (!AHNav.IsDirt(g, cc)) continue;
+                        int k = 0; foreach (var o in new[] { Vector3.zero, new Vector3(b.extents.x * 0.5f, 0, 0), new Vector3(-b.extents.x * 0.5f, 0, 0), new Vector3(0, 0, b.extents.z * 0.5f), new Vector3(0, 0, -b.extents.z * 0.5f) }) if (AHNav.IsDirt(g, cc + o)) k++;
+                        if (k < 4) continue;
+                        var t = mr.transform; string path = t.name; for (var pa = t.parent; pa != null && pa.parent != null; pa = pa.parent) path = pa.name + "/" + path;
+                        sb.Append("\n  " + b.size.x.ToString("0.0") + "x" + b.size.y.ToString("0.0") + "x" + b.size.z.ToString("0.0") + " at " + cc.x.ToString("0") + "," + cc.z.ToString("0") + " " + path); if (++n > 60) break;
+                    }
+                    return n + " on roads" + sb;
+                }
             case "bots": return "travellers " + AHBots.Count + " · drawn " + Object.FindObjectsByType<AHNetAvatar>(FindObjectsSortMode.None).Length;
             case "town": AHTownLife.Test(a); return "ok";
             case "info": return a == "race" ? AHRace.Info : a == "area" ? AHGame.AreaId + (AHTownLife.I != null ? " (town life on)" : "") : "?";

@@ -901,7 +901,8 @@ public static class AHHollow
                  glass = Mat("hw_window", new Color(1f, 0.78f, 0.42f), 0.6f, 0.9f), board = Mat("hw_sign", new Color(0.16f, 0.11f, 0.07f));
         var low = new Kit(); var up = new Kit(); var top = new Kit();
         // the floor and a stone footing
-        low.Box(floor, TRS(P(0, 0.05f, d / 2f), Q, new Vector3(w - 0.1f, 0.1f, d - 0.1f)));
+        // (its top just above the ground: heroes walk on the ground's height, so a raised floor swallowed their feet)
+        low.Box(floor, TRS(P(0, -0.04f, d / 2f), Q, new Vector3(w - 0.1f, 0.11f, d - 0.1f)));
         low.Box(stoneB, TRS(P(0, 0.2f, d / 2f), Q, new Vector3(w + 0.2f, 0.4f, d + 0.2f)) * TRS(Vector3.zero, Quaternion.identity, Vector3.one));
         // walls, split at knee height: the upper part is lifted away while you are inside
         System.Action<Kit, Material, float, float, float, float, float, float> Wall = (k, m, x, z, sx, sz, y0, y1) => k.Box(m, TRS(P(x, (y0 + y1) / 2f, z), Q, new Vector3(sx, y1 - y0, sz)));
@@ -1033,7 +1034,7 @@ public static class AHHollow
     {
         float w = h.w, d = h.d; Vector3 front = -h.b, back = h.b, right = h.r, left = -h.r;
         Transform p = h.go;
-        System.Func<float, float, Vector3> A = (x, z) => h.At(x, z) + Vector3.up * 0.1f;   // on the floorboards
+        System.Func<float, float, Vector3> A = (x, z) => h.At(x, z) + Vector3.up * 0.015f;   // on the floorboards
         float sx = w / 2f - 0.42f;                                                        // against a side wall
         int seed = h.id.GetHashCode();
         // every room: a rug down the middle and a torch either side of the back wall
@@ -1697,6 +1698,33 @@ public static class AHHollow
     }
 
     // ---------- the roads: nothing left standing on them ----------
+    // every open land (not only Hollow Meadow): rocks, ruins, trees, tents, bushes and nodes that ended up on a road go
+    public static void SweepRoads(AHGame g)
+    {
+        string a = AHGame.AreaId ?? "";
+        if (a == "meadow" || AHDungeon.IsDungeon(a) || a == "raid" || AHInterior.Inside) return;   // the meadow sweeps in Late
+        int n = RoadSweep(g); if (n > 0) { AHNav.Forget(); Debug.Log("Ashen Hollow: " + n + " things taken off the roads of " + a); }
+    }
+    // on the road: its middle, or most of its footprint
+    static bool OnRoad(AHGame g, Vector3 at, Vector3 ex)
+    {
+        if (Road(g, at)) return true;
+        int k = 0; foreach (var o in new[] { new Vector3(ex.x, 0, 0), new Vector3(-ex.x, 0, 0), new Vector3(0, 0, ex.z), new Vector3(0, 0, -ex.z) }) if (AHNav.IsDirt(g, at + o)) k++;
+        return k >= 3 && AHNav.IsDirt(g, at);
+    }
+    static readonly string[] SweepRoots = { "Forest", "DreamScatter", "Rebuilt props", "Rebuilt boxes", "Ore rocks", "Ore", "Herbs", "Ruins", "Wilds", "Crystals" };
+    static bool LoneProp(string n) { return n == "Tree" || n == "Tent" || n == "Wild rock" || n == "Wild ruin" || n.StartsWith("Prefab_Stone") || n.StartsWith("Prefab_Rock") || n.StartsWith("Prefab_Bush") || n.StartsWith("Prefab_Log") || n.StartsWith("Prop_barrel") || n.StartsWith("Prop_crate"); }
+    static int Hide(AHGame g, Transform c, bool forest, float maxSize)
+    {
+        if (!c.gameObject.activeSelf) return 0;
+        var rs = c.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return 0;
+        Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        if (Mathf.Max(b.size.x, b.size.z) > maxSize) return 0;
+        Vector3 at = forest ? c.position : b.center; at.y = 0f;
+        if (!OnRoad(g, at, b.extents * 0.6f)) return 0;
+        c.gameObject.SetActive(false); g.RemoveBlockersNear(at, Mathf.Max(0.6f, Mathf.Min(b.extents.x, b.extents.z) + 0.3f));
+        return 1;
+    }
     static int RoadSweep(AHGame g)
     {
         int n = 0;
@@ -1706,21 +1734,15 @@ public static class AHHollow
             if (!Road(g, s.pos)) continue;
             HideSpot(s); AHGather.Spots.Remove(s); g.RemoveBlockersNear(s.pos, Mathf.Max(0.8f, s.r + 0.3f)); n++;
         }
-        foreach (var rn in new[] { "Forest", "DreamScatter", "Rebuilt props", "Rebuilt boxes", "Ore rocks", "Ore", "Herbs", "Ruins", "Wilds", "Crystals" })
+        foreach (var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
         {
-            var go = GameObject.Find(rn); if (go == null) continue;
-            foreach (Transform c in go.transform)
-            {
-                if (!c.gameObject.activeSelf) continue;
-                var rs = c.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
-                Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
-                if (Mathf.Max(b.size.x, b.size.z) > 7f) continue;
-                Vector3 at = rn == "Forest" ? c.position : b.center;
-                Vector3 ex = b.extents * 0.6f;
-                if (!Road(g, at) && !Road(g, at + new Vector3(ex.x, 0, 0)) && !Road(g, at - new Vector3(ex.x, 0, 0)) && !Road(g, at + new Vector3(0, 0, ex.z)) && !Road(g, at - new Vector3(0, 0, ex.z))) continue;
-                c.gameObject.SetActive(false); g.RemoveBlockersNear(at, Mathf.Max(0.6f, Mathf.Min(b.extents.x, b.extents.z) + 0.3f)); n++;
-            }
+            if (System.Array.IndexOf(SweepRoots, go.name) >= 0) { foreach (Transform c in go.transform) n += Hide(g, c, go.name == "Forest", go.name == "Wilds" || go.name == "Ruins" ? 13f : 7f); }
+            else if (LoneProp(go.name)) n += Hide(g, go.transform, go.name == "Tree", 13f);
+            else foreach (Transform c in go.transform) if (LoneProp(c.name)) n += Hide(g, c, c.name == "Tree", 13f);   // trees, tents and rocks under any other root
         }
+        // the outcrops and ruins out in the wide lands sit one level down (Wilds/<camp or vein>/<rock>)
+        var wilds = GameObject.Find("Wilds");
+        if (wilds != null) foreach (Transform grp in wilds.transform) if (grp.gameObject.activeSelf) foreach (Transform c in grp) if (LoneProp(c.name)) n += Hide(g, c, false, 13f);
         var w = g.World;
         if (w != null)
             foreach (Transform c in w)
