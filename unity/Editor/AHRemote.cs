@@ -42,7 +42,8 @@ public static class AHRemote
     {
         double now = EditorApplication.timeSinceStartup;
         // the queue: one command per tick, "wait s" holds it (the queue lives in the editor, through entering play mode)
-        if (queue.Count > 0 && now >= waitUntil && !EditorApplication.isCompiling)
+        if (queue.Count > 0 && now >= waitUntil && queue.Peek() == "waittrailer" && AHTrailer.Busy) waitUntil = now + 2.0;   // held while the trailer films
+        else if (queue.Count > 0 && now >= waitUntil && !EditorApplication.isCompiling)
         {
             string l = queue.Dequeue();
             if (l.StartsWith("wait ")) { double s; double.TryParse(l.Substring(5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out s); waitUntil = now + s; log.AppendLine(l); }
@@ -192,6 +193,20 @@ public static class AHRemote
                         sb.Append("\n  " + h.id + ": " + (hit ?? "open"));
                     }
                     return sb.ToString();
+                }
+            case "trailer":
+                {
+                    // trailer <adventure|artisan> [shot,shot]: film that reel (or just those shots of it)
+                    if (!Application.isPlaying || AHGame.I == null) return "not playing";
+                    if (AHTrailer.Busy) return "busy";
+                    var f = a.Split(' '); AHTrailer.Reel = f[0]; AHTrailer.Only = f.Length > 1 ? f[1] : null;
+                    string dir = System.IO.Path.Combine(Application.dataPath, "../HeroShots/trailer_" + f[0]); System.IO.Directory.CreateDirectory(dir);
+                    AHTrailer.Begin(dir); return "filming " + f[0];
+                }
+            case "waittrailer":
+                {
+                    // waittrailer: hold the queue until the filming is done
+                    return AHTrailer.Busy ? "WAIT" : "done";
                 }
             case "bots": return "travellers " + AHBots.Count + " · drawn " + Object.FindObjectsByType<AHNetAvatar>(FindObjectsSortMode.None).Length;
             case "town": AHTownLife.Test(a); return "ok";

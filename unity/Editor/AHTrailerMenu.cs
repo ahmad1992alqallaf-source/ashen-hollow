@@ -10,8 +10,11 @@ public static class AHTrailerMenu
     static void Run()
     {
         if (!Application.isPlaying || AHGame.I == null) { Debug.Log("Ashen Hollow: the trailer needs Play mode (in the game)"); return; }
-        string dir = Path.Combine(Application.dataPath, "../HeroShots/trailer"); Directory.CreateDirectory(dir);
-        string of = Path.Combine(dir, "only.txt"); AHTrailer.Only = File.Exists(of) ? File.ReadAllText(of).Trim() : null; if (AHTrailer.Only == "") AHTrailer.Only = null;
+        string root = Path.Combine(Application.dataPath, "../HeroShots/trailer"); Directory.CreateDirectory(root);
+        // reel.txt: adventure or artisan (the release trailers, one mp4 per shot in trailer_<reel>); none: the first trailer
+        string rf = Path.Combine(root, "reel.txt"); AHTrailer.Reel = File.Exists(rf) ? File.ReadAllText(rf).Trim().ToLowerInvariant() : "classic"; if (AHTrailer.Reel == "") AHTrailer.Reel = "classic";
+        string dir = AHTrailer.Reel == "classic" ? root : Path.Combine(Application.dataPath, "../HeroShots/trailer_" + AHTrailer.Reel); Directory.CreateDirectory(dir);
+        string of = Path.Combine(root, "only.txt"); AHTrailer.Only = File.Exists(of) ? File.ReadAllText(of).Trim() : null; if (AHTrailer.Only == "") AHTrailer.Only = null;
         AHTrailer.Begin(dir);
     }
 

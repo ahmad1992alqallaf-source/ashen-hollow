@@ -12,6 +12,7 @@ using UnityEngine;
 public class AHBots : MonoBehaviour
 {
     public static AHBots I;
+    public static bool KeepClear;   // the trailer camera is filming: stay a few steps away from the hero
     public static bool On { get { try { return AHPrefs.GetInt("ah_bots", 1) == 1; } catch { return true; } } set { try { AHPrefs.SetInt("ah_bots", value ? 1 : 0); } catch { } if (AHGame.I != null) LandReady(AHGame.I); } }
 
     class Bot
@@ -115,7 +116,7 @@ public class AHBots : MonoBehaviour
         var b = new Bot { pos = at.Value, yaw = Range(0f, 360f), town = g.InTown(at.Value) };
         b.cls = AHClasses.All[rnd.Next(AHClasses.All.Length)];
         b.ranged = b.cls.ranged; b.artisan = Chance(0.35); b.arabic = AHLoc.Arabic ? Chance(0.8) : Chance(0.25);
-        int lv = b.town ? Mathf.Clamp((pl.level) + rnd.Next(-10, 13), 1, 70) : Mathf.Clamp(LandLevel() + rnd.Next(-3, 5), 1, 70);
+        int lv = b.town ? Mathf.Clamp((pl.level) + rnd.Next(-12, 30), 4, 70) : Mathf.Clamp(LandLevel() + rnd.Next(-3, 5), 1, 70);
         var look = AHUI.RandomLook(rnd);
         var gear = new List<string>();
         float frac = Mathf.Clamp01(lv / 60f);
@@ -123,10 +124,12 @@ public class AHBots : MonoBehaviour
         {
             var l = GearFor(b.cls.id, s);
             if (l.Count == 0 || (s != "weapon" && s != "chest" && Chance(s == "head" ? 0.45 : s == "cape" ? 0.6 : 0.15))) { gear.Add(""); continue; }
-            int i = Mathf.Clamp(Mathf.RoundToInt(frac * (l.Count - 1)) + rnd.Next(-1, 2), 0, l.Count - 1);
+            // around their level, with a little luck either way (so two heroes of a level rarely match)
+            int top = Mathf.RoundToInt(frac * (l.Count - 1)), lo = Mathf.Max(0, top - Mathf.Max(2, l.Count / 5));
+            int i = Mathf.Clamp(rnd.Next(lo, top + 2), 0, l.Count - 1);
             gear.Add(l[i]);
         }
-        string costume = Chance(0.08) ? AHCostumes.All[rnd.Next(AHCostumes.All.Length)].id : "";
+        string costume = Chance(0.16) ? AHCostumes.All[rnd.Next(AHCostumes.All.Length)].id : "";
         if (costume == "night" && lv < 40) costume = "";
         string title = "";
         if (Chance(0.25)) { var ts = new List<string>(); foreach (var d in AHAch.All) if (!string.IsNullOrEmpty(d.title)) ts.Add(d.title); if (ts.Count > 0) title = Pick(ts); }
@@ -275,6 +278,7 @@ public class AHBots : MonoBehaviour
             b.life -= dt;
             if (b.life <= 0f && !b.leaving && b.mode != "fight") { b.leaving = true; b.mode = "walk"; b.speed = b.town ? 2.3f : 4.6f; Vector3 away = b.pos - pp; away.y = 0; away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward; GoTo(b, g.Resolve(b.pos + away * 60f, 0.35f)); }
             Think(b, dt, dp);
+            if (KeepClear && dp < 5f) { Vector3 aw = b.pos - pp; aw.y = 0f; if (aw.sqrMagnitude < 0.01f) aw = Vector3.right; b.pos = g.Resolve(b.pos + aw.normalized * (5f - dp), 0.35f); }
             b.p.pos = b.pos; b.p.yaw = b.yaw; b.p.seen = Time.time;
         }
         Chatter(dt, pp);

@@ -11,9 +11,11 @@ public class AHBossIntro : MonoBehaviour
     Vector3 camFrom; Quaternion camFromR; bool haveFrom;
     const float Len = 2.6f;
     public static bool Active { get { return I != null; } }
+    public static bool Suppress;   // the trailer camera is filming: no slow-motion entrances
 
     public static void Play(AHGame g, AHMob boss, string name, string line)
     {
+        if (Suppress) return;
         if (I != null || boss == null || g == null || g.cam == null || AHCine.Active)
         { Debug.Log("Ashen Hollow: boss intro skipped (" + (I != null ? "already playing" : boss == null ? "no boss" : g == null || g.cam == null ? "no camera" : "story scene playing") + ")"); return; }
         Debug.Log("Ashen Hollow: boss intro for " + name);
