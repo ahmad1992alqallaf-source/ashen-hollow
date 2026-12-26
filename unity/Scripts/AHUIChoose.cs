@@ -35,5 +35,6 @@ public partial class AHUI
         }
         chRoot.gameObject.SetActive(true); chRoot.SetAsLastSibling(); AHSound.Play("coin");
     }
+    public void PressChoose(int k) { if (!ChooseOpen) return; var a = chActs != null && k < chActs.Length ? chActs[k] : null; chRoot.gameObject.SetActive(false); if (a != null) a(); }
     public void CloseChoose() { if (chRoot != null) chRoot.gameObject.SetActive(false); }
 }

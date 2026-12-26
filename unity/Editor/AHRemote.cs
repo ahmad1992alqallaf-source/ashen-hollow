@@ -241,6 +241,30 @@ public static class AHRemote
                     }
                     return n + " on roads" + sb;
                 }
+            case "say": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; AHChat.Say(g, a); var sb = new System.Text.StringBuilder(); for (int i = Mathf.Max(0, AHChat.Log.Count - 3); i < AHChat.Log.Count; i++) sb.Append(" | ").Append(AHChat.Log[i].text); return "ok" + sb; }
+            case "pick": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; if (!g.ui.ChooseOpen) return "no choice open"; g.ui.PressChoose(int.Parse(a)); return "ok"; }
+            case "yes": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; if (!g.ui.AskOpen) return "nothing asked"; g.ui.PressAsk(true); return "ok"; }
+            case "hitfoe": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; foreach (var m in g.mobs) if (m != null && m.type.id == "duelfoe") { m.Hurt(int.Parse(a), g.player); return "ok hp " + m.hp; } return "no duel foe"; }
+            case "duelinfo": return (AHDuel.Active ? "active" : "idle") + " fighting " + AHDuel.Fighting + " · " + AHDuel.Wins + "-" + AHDuel.Losses;
+            case "gate":
+                {
+                    var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing";
+                    AHSpot best = null; float bd = 1e9f;
+                    foreach (var s in AHGather.Spots) if (s != null && s.kind == "gate" && s.gate != null && !string.IsNullOrEmpty(s.gate.dung) && (a.Length == 0 || s.gate.dung == a)) { float d = (s.pos - g.player.transform.position).sqrMagnitude; if (d < bd) { bd = d; best = s; } }
+                    if (best == null) return "no dungeon gate here";
+                    return AHDungeonMode.Ask(g, best) ? "ok asked " + best.gate.dung : "no ask";
+                }
+            case "boss":
+                {
+                    var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing";
+                    AHMob b = null; foreach (var m in g.mobs) if (m != null && !m.dead && !m.add && (b == null || m.type.hp > b.type.hp)) b = m;
+                    if (b == null) return "no beast";
+                    var dir = (g.player.transform.position - b.transform.position); dir.y = 0f; dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
+                    var to = b.transform.position + dir * (b.type.radius + 5f); to.y = 0f; g.player.transform.position = to;
+                    g.camYaw = Quaternion.LookRotation(-dir).eulerAngles.y; AHGame.FreeCam = false; b.Engage();
+                    if (a == "half") b.hp = b.type.hp * 0.45f;
+                    return "ok " + b.type.name + " hp " + Mathf.RoundToInt(b.hp) + "/" + b.type.hp;
+                }
             case "prologue": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; AHPrologue.Reset(); AHTraining.Visit(g); return "ok"; }
             case "stage": return AHPrologue.Info + " · training step " + AHTraining.Step;
             case "champ":

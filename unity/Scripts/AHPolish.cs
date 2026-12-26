@@ -28,7 +28,7 @@ public class AHPolish : MonoBehaviour
     public static void LandReady(AHGame g)
     {
         if (I == null) { var go = new GameObject("AH_Polish"); DontDestroyOnLoad(go); I = go.AddComponent<AHPolish>(); }
-        I.g = g; I.Build(); AHChampions.LandReady(g); AHDungeonMode.Apply(g);
+        I.g = g; I.Build(); AHChampions.LandReady(g); AHDungeonMode.Apply(g); AHDuel.LandReady(g);
     }
 
     // ---------------- materials ----------------
@@ -350,8 +350,10 @@ public class AHPolish : MonoBehaviour
     // ---------------- every frame ----------------
     void Update()
     {
-        if (g == null || g.player == null || land == null) return;
+        if (g == null || g.player == null) return;
         float dt = Time.deltaTime;
+        AHDuel.Tick(g, dt);
+        if (land == null) return;
         var pp = g.player.transform.position;
         if (air != null)
         {

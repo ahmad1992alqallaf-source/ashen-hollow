@@ -1189,6 +1189,7 @@ public class AHPlayer : MonoBehaviour
         AHSound.Play("hurt");
         if (src != null && !src.dead && AHEvo.Pass(this, "thorns") > 0f) src.Hurt(Mathf.Max(1, Mathf.RoundToInt(hit * AHEvo.Pass(this, "thorns"))), this, true);
         if (g.ui != null) g.ui.Float(transform.position + Vector3.up * 2f, "-" + hit, new Color(1f, 0.48f, 0.42f));
+        if (AHDuel.Guard(this)) return;   // a duel never kills: brought to 0, you lose it instead
         // "cheat death" forms (Phoenix and others): once every 2 minutes a killing blow leaves you at 30% instead
         if (hp <= 0f && AHEvo.Pass(this, "cheat") > 0f && Time.time >= cheatAt)
         {
@@ -1251,6 +1252,7 @@ public class AHPlayer : MonoBehaviour
         int before = level;
         n = Mathf.RoundToInt(n * (1f + AHMeal.Fx(this, "xp")) * (fromKill ? AHTown.ClassXpK(this) : 1f));
         if (fromKill && AHNet.InParty) n = Mathf.RoundToInt(n * 1.2f);   // fighting together: 20% more experience
+        if (fromKill && AHClan.Rally) n = Mathf.RoundToInt(n * 1.1f);    // guildmates in the same land: 10% more
         if (fromKill && rested > 0) { long rb = System.Math.Min(rested, n); rested -= rb; n += (int)rb; }
         if (fromKill && g.ui != null) g.ui.Float(transform.position + Vector3.up * 2.3f, "+" + n + " XP", new Color(0.79f, 0.91f, 0.66f));
         var t = AHDB.ClAt;

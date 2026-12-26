@@ -809,6 +809,7 @@ public static class AHGather
         p.GainXp(r.skill, Mathf.Max(1, Mathf.RoundToInt(r.xp * DiffXp(Diff(p, r)))), false);
         if (!mw && !it0.meal) AHFun4.OnCrafted(g, p, outId);   // practice stars: the same piece made often comes out better now and then
         AHArtisan.OnCraft(p, outId, n);
+        AHMaker.OnCraft(p, outId);   // your name on what you make
         AHTwoPart.OnMade(g, outId);
         g.quests.Event("craft", kind, 1, g);
         var o = AHItems.Get(outId);

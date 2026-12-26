@@ -27,7 +27,7 @@ public class AHDungeon : MonoBehaviour
     readonly List<bool> open = new List<bool>();
     readonly Dictionary<AHMob, Brain> brains = new Dictionary<AHMob, Brain>();
 
-    class Brain { public bool engaged, add1, add2; public float aT, bT, cT, slamT = 2.5f; }
+    class Brain { public bool engaged, add1, add2, phase2; public float aT, bT, cT, dT = 8f, slamT = 2.5f, leapT = -1f; public Vector3 leapTo; }
 
     // ---------- the tables ----------
     public static object Def(string id)
@@ -328,6 +328,15 @@ public class AHDungeon : MonoBehaviour
         b.aT -= dt; b.bT -= dt; b.cT -= dt;
         float hit = Mathf.Round(m.type.dmg * 1.6f);
         Vector3 pp = g.player.transform.position, mp = m.transform.position;
+        // phase two at half health: it grows, the room shakes, every move comes faster
+        if (!b.phase2 && f < 0.5f)
+        {
+            b.phase2 = true; m.transform.localScale *= 1.15f; AHJuice.Shake(0.3f, 1.2f); AHSound.Play("roar");
+            AHFx.Ring(mp, 0.5f, m.type.radius + 6f, new Color(1f, 0.35f, 0.15f), 0.8f);
+            g.ui.Banner(shortName + AHLoc.T(": phase two", ": المرحلة الثانية"), AHLoc.T("Its true power awakens", "تستيقظ قوته الحقيقية"));
+            b.dT = Mathf.Min(b.dT, 2f);
+        }
+        if (Signature(m, b, dt, hit, pp, mp, fast * (b.phase2 ? 0.8f : 1f), shortName)) return true;
         if (b.aT <= 0f)
         {
             b.aT = 5f * fast;
@@ -350,6 +359,54 @@ public class AHDungeon : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    // each dungeon boss's own move, every ~12 s (faster in phase two and when enraged)
+    bool Signature(AHMob m, Brain b, float dt, float hit, Vector3 pp, Vector3 mp, float fast, string who)
+    {
+        // a leap in flight: it lands where the circle was
+        if (b.leapT > 0f)
+        {
+            b.leapT -= dt;
+            if (b.leapT <= 0f) { m.transform.position = g.Resolve(b.leapTo, m.type.radius); AHJuice.Shake(0.35f, 0.6f); AHSound.Play("boom"); AHFx.Ring(b.leapTo, 0.4f, 5f, new Color(0.7f, 0.55f, 0.35f), 0.6f); }
+            return true;
+        }
+        if ((b.dT -= dt) > 0f) return false;
+        b.dT = 12f * fast;
+        float S = AHDB.S, r = 60f * S;
+        Vector3 to = pp - mp; to.y = 0f; if (to.sqrMagnitude < 0.01f) to = m.transform.forward; to.Normalize();
+        switch (AHGame.AreaId)
+        {
+            case "d_molten":   // Meteor rain: a line of fire walks from the boss through where you stand and beyond
+                for (int k = 1; k <= 7; k++) Telegraph(mp + to * (k * 2.6f), r, 0.9f + k * 0.22f, hit, m);
+                g.ui.Toast(who + AHLoc.T(" calls down a meteor rain! Step aside!", " يستدعي مطر النيازك! ابتعد!"), 2.5f);
+                m.Windup(1.2f); return true;
+            case "d_frost":   // Frozen prison: ice falls all round you but one gap; find it
+                {
+                    int gap = Random.Range(0, 8); float rr = 3.2f;
+                    for (int k = 0; k < 8; k++) { if (k == gap) continue; float a = k / 8f * Mathf.PI * 2f; Telegraph(pp + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * rr, r * 1.1f, 1.6f, hit, m); }
+                    Telegraph(pp, r * 1.2f, 1.6f, hit, m);
+                    g.ui.Toast(who + AHLoc.T(": frozen prison! Find the gap!", ": سجن الجليد! ابحث عن الفتحة!"), 2.5f);
+                    m.Windup(1.6f); return true;
+                }
+            case "d_tomb":   // Cross of the dead: a + of sand, then an x
+                for (int arm = 0; arm < 4; arm++)
+                {
+                    Vector3 d1 = Quaternion.Euler(0f, arm * 90f, 0f) * Vector3.forward, d2 = Quaternion.Euler(0f, arm * 90f + 45f, 0f) * Vector3.forward;
+                    for (int k = 1; k <= 5; k++) { Telegraph(mp + d1 * (m.type.radius + k * 2.4f), r, 1.3f, hit, m); Telegraph(mp + d2 * (m.type.radius + k * 2.4f), r, 2.6f, hit, m); }
+                }
+                g.ui.Toast(who + AHLoc.T(": the cross of the dead!", ": صليب الموتى!"), 2.5f);
+                m.Windup(2.6f); return true;
+            case "d_warrens":   // Burrow: it dives and bursts up under you
+                b.leapTo = pp; b.leapT = 1.3f;
+                Telegraph(pp, m.type.radius + 70f * S, 1.3f, Mathf.Round(hit * 1.3f), m);
+                g.ui.Toast(who + AHLoc.T(" burrows under you! Move!", " يحفر تحتك! تحرك!"), 2.5f);
+                m.Windup(1.4f); return true;
+            default:   // Starfall spiral: a spiral of light unwinds from the boss
+                for (int k = 0; k < 14; k++) { float a = k * 0.9f, rr = m.type.radius + 1.5f + k * 0.9f; Telegraph(mp + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * rr, r, 0.8f + k * 0.15f, hit, m); }
+                g.ui.Toast(who + AHLoc.T(": the starfall spiral!", ": دوامة النجوم!"), 2.5f);
+                m.Windup(1.5f); return true;
+        }
     }
 
     // web bossThink: Forgemaster Grull slams where you stand and calls imps from the forge

@@ -140,6 +140,7 @@ public class AHBots : MonoBehaviour
             if (ms.Count > 0) b.mount = Pick(ms);
         }
         b.p = new AHNet.Peer { actor = nextActor++, bot = true, name = NewName(), cls = b.cls.id, level = lv, look = JsonUtility.ToJson(look), gear = string.Join(",", gear.ToArray()), costume = costume, title = title, mount = b.mount ?? "", pos = b.pos, yaw = b.yaw, seen = Time.time };
+        if (Chance(0.32)) { int gi = rnd.Next(AHClan.BotTags.Length); b.p.guild = AHClan.BotTags[gi]; b.p.guildCol = gi; }   // some belong to guilds
         b.dmg = 0;
         b.life = arriving ? Range(150f, 420f) : Range(60f, 420f);
         bots.Add(b);
@@ -300,7 +301,7 @@ public class AHBots : MonoBehaviour
             float dp = (b.pos - pp).magnitude;
             if (dp > 110f || (b.leaving && (dp > 50f || b.life < -30f))) { Remove(b); continue; }
             b.life -= dt;
-            if (b.life <= 0f && !b.leaving && b.mode != "fight") { b.leaving = true; b.mode = "walk"; b.speed = b.town ? 2.3f : 4.6f; Vector3 away = b.pos - pp; away.y = 0; away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward; GoTo(b, g.Resolve(b.pos + away * 60f, 0.35f)); }
+            if (b.life <= 0f && !b.leaving && b.mode != "fight" && b.mode != "duel") { b.leaving = true; b.mode = "walk"; b.speed = b.town ? 2.3f : 4.6f; Vector3 away = b.pos - pp; away.y = 0; away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward; GoTo(b, g.Resolve(b.pos + away * 60f, 0.35f)); }
             if (!b.town && b.mode != "raid" && !b.leaving && (b.think -= dt) <= 0f) { b.think = Range(4f, 8f); if (BigOne() != null && Chance(0.5)) Raid(b); }
             Think(b, dt, dp);
             if (KeepClear && dp < 7f) { Vector3 aw = b.pos - pp; aw.y = 0f; if (aw.sqrMagnitude < 0.01f) aw = Vector3.right; b.pos = g.Resolve(b.pos + aw.normalized * (7f - dp), 0.35f); }
@@ -337,6 +338,7 @@ public class AHBots : MonoBehaviour
             if (Step(b, dt)) { if (b.path.Count > 0) { b.to = b.path[0]; b.path.RemoveAt(0); } else if (b.mode == "walk") { if (!b.leaving) Choose(b); } }
             return;
         }
+        if (b.mode == "duel") { DuelThink(b, dt); return; }
         switch (b.mode)
         {
             case "fight":
@@ -488,6 +490,40 @@ public class AHBots : MonoBehaviour
         var b = me.NearestTo(pp, 30f); if (b == null || !me.Chance(0.6)) return;
         string[] en = { "gz!", "grats!", "gz 🎉", "nice, gz" }, ar = { "مبروك!", "مبروك اللفل 🎉", "كفو" };
         me.SayLater(b, b.arabic ? me.Pick(ar) : me.Pick(en), me.Range(1.5f, 3.5f));
+    }
+    // ---------- duels (AHDuel): a traveller squares up to the hero ----------
+    public static AHNet.Peer Nearest(Vector3 at, float max)
+    {
+        if (I == null) return null; Bot best = null; float bd = max * max;
+        foreach (var b in I.bots) { if (b.leaving || b.artisan || b.p.avatar == null || b.mode == "raid") continue; float d = (b.pos - at).sqrMagnitude; if (d < bd) { bd = d; best = b; } }
+        return best != null ? best.p : null;
+    }
+    static Bot Find(int actor) { if (I == null) return null; foreach (var b in I.bots) if (b.p.actor == actor) return b; return null; }
+    public static ClassDef ClassOf(int actor) { var b = Find(actor); return b != null ? b.cls : null; }
+    public static void DuelStart(int actor) { var b = Find(actor); if (b == null) return; b.mode = "duel"; b.life = Mathf.Max(b.life, 200f); b.leaving = false; b.path.Clear(); b.atkT = 1.2f; b.p.mounted = false; b.mount = null; b.p.mount = ""; }
+    public static void DuelEnd(int actor, bool botWon)
+    {
+        var b = Find(actor); if (b == null || I == null) return;
+        I.Say(b, botWon ? (b.arabic ? I.Pick(new[] { "قوي بس مو أقوى مني 😎", "مرة ثانية؟", "gg" }) : I.Pick(new[] { "gg, close one", "ez", "train more and come back :)", "gg wp" }))
+                        : (b.arabic ? I.Pick(new[] { "كفو عليك!", "والله قوي", "gg بطل" }) : I.Pick(new[] { "gg, you're good!", "wow ok you win", "gg wp, rematch later", "nice moves" })));
+        Clip(b, botWon ? "Cheer|Yes|Idle" : "Yes|Idle", false); b.p.beat++;
+        b.mode = "idle"; b.t = 3f;
+    }
+    void DuelThink(Bot b, float dt)
+    {
+        var p = g.player; if (p == null || !AHDuel.With(b.p.actor)) { b.mode = "idle"; b.t = 1f; return; }
+        Vector3 pp = p.transform.position; float reach = b.ranged ? 6.5f : 1.7f;
+        if (!AHDuel.Fighting) { Face(b, pp); Clip(b, "Idle", true); return; }
+        if ((pp - b.pos).magnitude > reach) { b.to = pp - (pp - b.pos).normalized * (reach - 0.3f); b.path.Clear(); b.speed = 4.2f; Step(b, dt); return; }
+        Face(b, pp);
+        if ((b.atkT -= dt) <= 0f)
+        {
+            b.atkT = Mathf.Max(0.9f, b.cls.atkCd * Range(1.1f, 1.5f));
+            string clip = b.ranged ? (b.cls.id == "ranger" ? "Pistol_Shoot|Shoot" : "Spell_Simple_Shoot|Shoot") : ((b.p.beat & 1) == 0 ? "Sword_Regular_A|1H_Melee_Attack" : "Sword_Regular_B|1H_Melee_Attack");
+            b.p.clip = clip; b.p.loop = false; b.p.speed = 1.3f; b.p.beat++;
+            if (b.ranged) AHSpark.Burst(pp + Vector3.up * 1.2f, b.cls.color, 5, 2.5f, 0.3f, 0.12f, 0.5f);
+            AHDuel.BotStrike(b.p.actor);
+        }
     }
     public static int Count { get { return I != null ? I.bots.Count : 0; } }
     public static void ForEach(System.Action<Vector3> a) { if (I == null) return; foreach (var b in I.bots) a(b.pos); }

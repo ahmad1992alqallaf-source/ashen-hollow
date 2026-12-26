@@ -37,6 +37,7 @@ public partial class AHUI
         askText.text = text; askYes = yes; askNo = no; askUntil = Time.unscaledTime + 30f;
         askRoot.gameObject.SetActive(true); askRoot.SetAsLastSibling(); AHSound.Play("coin");
     }
+    public void PressAsk(bool yes) { if (!AskOpen) return; var a = yes ? askYes : askNo; askYes = askNo = null; askRoot.gameObject.SetActive(false); if (a != null) a(); }
     void AskTick()
     {
         if (!AskOpen) return;
@@ -53,6 +54,9 @@ public partial class AHUI
         rows.Add(s => Row(s, AHLoc.T("Play online", "اللعب عبر الإنترنت"), AHNet.Wanted ? new Color(0.55f, 1f, 0.55f) : Color.white,
             !AHNet.Ready ? AHLoc.T("Not set up yet: the game needs its Photon App ID", "لم يُجهّز بعد: تحتاج اللعبة معرّف Photon") : AHLoc.T("See your friends in the same land, chat, party up and trade", "شاهد أصدقاءك في الأرض نفسها، تحدّث، شكّل فريقًا وقايض"), "",
             new WkBtn { label = AHNet.Wanted ? AHLoc.T("On", "مفعّل") : AHLoc.T("Off", "متوقف"), on = AHNet.Ready, col = AHNet.Wanted ? Go : Plain, act = () => { AHNet.Wanted = !AHNet.Wanted; RenderWork(); } }));
+        rows.Add(s => Row(s, AHLoc.T("Duels", "المبارزات"), new Color(1f, 0.75f, 0.45f), AHLoc.T("Wins " + AHDuel.Wins + " · losses " + AHDuel.Losses + " · best streak " + AHDuel.Best, "انتصارات " + AHDuel.Wins + " · هزائم " + AHDuel.Losses + " · أفضل سلسلة " + AHDuel.Best),
+            AHLoc.T("Challenge a player here, or the nearest traveller", "تحدَّ لاعباً هنا أو أقرب مسافر"),
+            new WkBtn { label = AHLoc.T("Duel nearest", "بارز الأقرب"), on = !AHDuel.Active, col = Go, act = () => { ShowWork(false); AHDuel.ChallengeTraveller(g); } }));
         if (AHNet.InParty)
         {
             var names = new List<string>(); foreach (var a in AHNet.Party) { AHNet.Peer pe; names.Add(a == AHNet.MyActor ? (p.heroName ?? "You") : AHNet.Peers.TryGetValue(a, out pe) ? pe.name : "?"); }
@@ -66,7 +70,9 @@ public partial class AHUI
             float dist = pe.seen > 0f ? Vector3.Distance(pe.pos, p.transform.position) : -1f;
             rows.Add(s => Row(s, pe.name + "  lv " + pe.level, inP ? new Color(0.55f, 1f, 0.55f) : new Color(0.7f, 0.88f, 1f), cn + (string.IsNullOrEmpty(pe.title) ? "" : " · “" + pe.title + "”") + (dist >= 0f ? " · " + Mathf.RoundToInt(dist) + " m" : ""), "",
                 inP ? null : new WkBtn { label = AHLoc.T("Invite", "دعوة"), on = AHNet.Party.Count < 4, col = Go, act = () => AHNet.Invite(actor) },
-                new WkBtn { label = AHLoc.T("Trade", "مقايضة"), on = AHNet.TradeWith < 0, col = Plain, act = () => AHNetTrade.Ask(g, actor) }));
+                new WkBtn { label = AHLoc.T("Trade", "مقايضة"), on = AHNet.TradeWith < 0, col = Plain, act = () => AHNetTrade.Ask(g, actor) },
+                AHClan.In && pe.guild != AHClan.Tag ? new WkBtn { label = AHLoc.T("Guild", "نقابة"), on = true, col = Plain, act = () => AHClan.Invite(g, actor) } : null,
+                new WkBtn { label = AHLoc.T("Duel", "مبارزة"), on = !AHDuel.Active, col = Plain, act = () => { ShowWork(false); AHDuel.Challenge(g, actor); } }));
         }
         if (AHNet.InRoom && AHNet.Peers.Count == 0) rows.Add(s => Row(s, AHLoc.T("Nobody else here yet", "لا أحد هنا بعد"), new Color(1f, 1f, 1f, 0.6f), AHLoc.T("Friends who play in this land will show up here.", "الأصدقاء الذين يلعبون في هذه الأرض سيظهرون هنا."), ""));
         int from = Paged(rows.Count);

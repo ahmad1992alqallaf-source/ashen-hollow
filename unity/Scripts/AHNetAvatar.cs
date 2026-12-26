@@ -62,7 +62,7 @@ public class AHNetAvatar : MonoBehaviour
     {
         if (nameT == null) return;
         bool party = AHNet.PartyHas(peer.actor);
-        nameT.text = peer.name + "  <size=34>lv " + peer.level + "</size>" + (string.IsNullOrEmpty(peer.title) ? "" : "\n<size=30><color=#ffd27a>“" + peer.title + "”</color></size>");
+        nameT.text = AHClan.Badge(peer.guild, peer.guildCol) + peer.name + "  <size=34>lv " + peer.level + "</size>" + (string.IsNullOrEmpty(peer.title) ? "" : "\n<size=30><color=#ffd27a>“" + peer.title + "”</color></size>");
         nameT.color = party ? new Color(0.55f, 1f, 0.55f) : new Color(0.7f, 0.88f, 1f);
     }
     public void Say(string t) { if (sayT == null) return; sayT.text = AHLoc.Lines(t, 26); sayBg.gameObject.SetActive(true); sayUntil = Time.time + Mathf.Clamp(t.Length * 0.08f + 2f, 3f, 7f); }

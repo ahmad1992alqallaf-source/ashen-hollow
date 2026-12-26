@@ -1031,7 +1031,7 @@ public partial class AHUI : MonoBehaviour
             if (sd.IsGear)
             {
                 var wornD = AHItems.Get(bag.Worn(sd.slot));
-                text = AHItems.SlotName(sd.slot) + " · " + AHItems.WhoUses(sd.id) + "\n" + AHItems.StatLine(sd) + SetLine(sd, bag)
+                text = AHItems.SlotName(sd.slot) + " · " + AHItems.WhoUses(sd.id) + "\n" + AHItems.StatLine(sd) + SetLine(sd, bag) + AHMaker.Line(sd.id)
                     + "\nVs " + (wornD != null ? wornD.name : "nothing worn") + ": " + Compare(sd, wornD)
                     + (AHItems.CanUse(sd.id, p.cls.id) ? "" : "\n<color=#ff8a7a>Your class can’t use this.</color>");
                 act = AHItems.CanUse(sd.id, p.cls.id) ? "Equip" : null;
@@ -1054,7 +1054,7 @@ public partial class AHUI : MonoBehaviour
         else if (gearSel != null && bag.Worn(gearSel) != null)
         {
             sd = AHItems.Get(bag.Worn(gearSel)); n = 1;
-            text = AHItems.SlotName(gearSel) + " · worn\n" + AHItems.StatLine(sd) + SetLine(sd, bag); act = "Take off";
+            text = AHItems.SlotName(gearSel) + " · worn\n" + AHItems.StatLine(sd) + SetLine(sd, bag) + AHMaker.Line(sd.id); act = "Take off";
         }
         else if (toolSel != null && AHBags.Tool(p, toolSel) != null)
         {
@@ -1413,7 +1413,7 @@ public partial class AHUI : MonoBehaviour
         if (p != null && g.cam != null && Modal == 0 && !string.IsNullOrEmpty(p.heroName))
         {
             Vector3 sp = g.cam.WorldToScreenPoint(p.transform.position + Vector3.up * 2.2f);
-            if (sp.z > 0f) { hs = true; heroPlate.position = sp; AHLooks.Ensure(p); heroPlateText.text = AHLooks.NameRich(p, p.heroName) + (AHAch.Title(p) != null ? "\n<size=13><color=#ffd27a>“" + AHAch.Title(p) + "”</color></size>" : ""); heroPlateText.verticalOverflow = VerticalWrapMode.Overflow; }
+            if (sp.z > 0f) { hs = true; heroPlate.position = sp; AHLooks.Ensure(p); heroPlateText.text = AHClan.MyBadge + AHLooks.NameRich(p, p.heroName) + (AHAch.Title(p) != null ? "\n<size=13><color=#ffd27a>“" + AHAch.Title(p) + "”</color></size>" : ""); heroPlateText.verticalOverflow = VerticalWrapMode.Overflow; }
         }
         if (heroPlate.gameObject.activeSelf != hs) heroPlate.gameObject.SetActive(hs);
 

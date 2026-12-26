@@ -28,11 +28,11 @@ public static class AHChat
 
     public static string Color(string ch)
     {
-        switch (ch) { case "say": return "#ffffff"; case "you": return "#ffe08a"; case "party": return "#8fd6ff"; case "story": return "#ffb85a"; case "world": return "#ffcf5a"; default: return "#c8c0b0"; }
+        switch (ch) { case "say": return "#ffffff"; case "you": return "#ffe08a"; case "party": return "#8fd6ff"; case "story": return "#ffb85a"; case "world": return "#ffcf5a"; case "guild": return "#9be37a"; default: return "#c8c0b0"; }
     }
     public static string Tag(string ch)
     {
-        switch (ch) { case "say": return "[Say] "; case "you": return "[Say] "; case "party": return "[Party] "; case "story": return "[Story] "; case "world": return "[World] "; default: return ""; }
+        switch (ch) { case "say": return "[Say] "; case "you": return "[Say] "; case "party": return "[Party] "; case "story": return "[Story] "; case "world": return "[World] "; case "guild": return "[Guild] "; default: return ""; }
     }
 
     // ---- your party's banter ----
@@ -67,7 +67,7 @@ public static class AHChat
     {
         var p = g.player; text = (text ?? "").Trim(); if (p == null || text.Length == 0) return;
         if (text.Length > 120) text = text.Substring(0, 120);
-        if (text.StartsWith("/")) { Command(g, text.Substring(1).ToLowerInvariant()); return; }
+        if (text.StartsWith("/")) { if (AHClan.Command(g, text.Substring(1).Trim())) return; Command(g, text.Substring(1).ToLowerInvariant()); return; }
         string me = string.IsNullOrEmpty(p.heroName) ? "You" : p.heroName;
         Add("you", me + ": " + text);
         AHNet.SendChat(text);   // everyone online in this land reads it
@@ -86,10 +86,11 @@ public static class AHChat
         if (c == "nod") c = "yes";
         if (Array.IndexOf(emotes, c) >= 0 || c == "yes") { p.Emote(c); var d = AHEmote.Find(c); Add("system", (string.IsNullOrEmpty(p.heroName) ? "You" : p.heroName) + " " + (d != null ? d.verb : c) + "."); return; }
         if (AHInvite.Command(g, c)) return;
+        if (c == "duel") { AHDuel.ChallengeTraveller(g); return; }
         if (c == "bots off" || c == "bots on") { AHBots.On = c == "bots on"; Add("system", c == "bots on" ? "Other travellers are back in the lands." : "Other travellers are hidden. /bots on brings them back."); return; }
         switch (c)
         {
-            case "help": Add("system", "Commands: /wave /bow /nod /no /cheer /dance /sit /point /story /deep /map /where /time /bug /version /code /join /bots"); return;
+            case "help": Add("system", "Commands: /wave /bow /nod /no /cheer /dance /sit /point /story /deep /map /where /time /bug /version /code /join /duel /bots"); return;
             case "story": Add("story", AHStory.Status(p)); g.ui.OpenChat(false); g.ui.OpenStory(); return;
             case "deep": Add("system", "The Ashen Deep · this week " + AHDeep.WeekBoss.name + " · " + AHDeep.WeekTwist.name + (AHDeep.Best > 0 ? " · your best " + AHDeep.Clock(AHDeep.Best) : "")); return;
             case "map": g.ui.OpenChat(false); g.ui.OpenMap(); return;

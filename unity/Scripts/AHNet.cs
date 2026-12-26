@@ -45,6 +45,7 @@ public static class AHNet
         public Vector3 pos; public float yaw; public string clip = "Idle"; public bool loop = true, mounted; public float speed = 1f; public float seen;
         public int beat;     // a new swing of the same clip (travellers: AHBots)
         public string code, invitedBy;   // friend codes (AHInvite)
+        public string guild = "", guildName = ""; public int guildCol;   // player guilds (AHClan)
         public bool bot;     // one of the land's other travellers, not someone online
         public AHNetAvatar avatar;
     }
@@ -74,6 +75,7 @@ public static class AHNet
     public static bool MyReady, TheirReady, MyConfirm, TheirConfirm; static string theirConfirmKey;
 
     static float sendT, propT; static string lastProps = "", landRoom = "";
+    public static void RefreshProps() { propT = 0f; }
     public static int BaseMobs;   // the beasts a land starts with (the same on every phone in that land): blows are shared on these
     public static void LandReady(AHGame g)
     {
@@ -174,11 +176,11 @@ public static class AHNet
             propT = 3f;
             var gear = new List<string>(); foreach (var s in AHItems.GearSlots) gear.Add(AHWardrobe.Shown(p, s) ?? "");
             string look = JsonUtility.ToJson(p.look ?? new AHLook()), g2 = string.Join(",", gear.ToArray()), cos = AHCostumes.Worn(p) ?? "", ti = AHAch.Title(p) ?? "", mo = p.mountSel ?? "";
-            string key = p.heroName + p.cls.id + p.level + look + g2 + cos + ti + mo + AHInvite.InvitedBy;
+            string key = p.heroName + p.cls.id + p.level + look + g2 + cos + ti + mo + AHInvite.InvitedBy + AHClan.Tag + AHClan.Name + AHClan.Col;
             if (key != lastProps)
             {
                 lastProps = key;
-                var h = new ExitGames.Client.Photon.Hashtable { { "c", p.cls.id }, { "lv", p.level }, { "lk", look }, { "g", g2 }, { "co", cos }, { "t", ti }, { "m", mo }, { "fc", AHInvite.MyCode }, { "ib", AHInvite.InvitedBy } };
+                var h = new ExitGames.Client.Photon.Hashtable { { "c", p.cls.id }, { "lv", p.level }, { "lk", look }, { "g", g2 }, { "co", cos }, { "t", ti }, { "m", mo }, { "fc", AHInvite.MyCode }, { "ib", AHInvite.InvitedBy }, { "gt", AHClan.Tag }, { "gn", AHClan.Name }, { "gc", AHClan.Col } };
                 PhotonNetwork.NickName = string.IsNullOrEmpty(p.heroName) ? "Hero" : p.heroName;
                 PhotonNetwork.LocalPlayer.SetCustomProperties(h);
             }
@@ -259,6 +261,8 @@ public static class AHNet
                     return;
                 }
             default:
+                if (code >= AHClan.EvInvite && code <= AHClan.EvChat) { AHClan.OnEvent(g, code, from, peer, data); return; }
+                if (code >= AHDuel.EvReq && code <= AHDuel.EvState) { AHDuel.OnEvent(g, code, from, peer, data); return; }
                 AHNetTrade.OnEvent(g, code, from, peer, data);
                 return;
         }
@@ -294,6 +298,9 @@ public static class AHNet
             if (props.Contains("m")) p.mount = props["m"] as string ?? "";
             if (props.Contains("fc")) p.code = props["fc"] as string;
             if (props.Contains("ib")) p.invitedBy = props["ib"] as string;
+            if (props.Contains("gt")) p.guild = props["gt"] as string ?? "";
+            if (props.Contains("gn")) p.guildName = props["gn"] as string ?? "";
+            if (props.Contains("gc") && props["gc"] is int) p.guildCol = (int)props["gc"];
             AHInvite.Check(AHGame.I, p);
             if (old != p.cls + p.look + p.gear + p.costume + p.mount && p.avatar != null) { UnityEngine.Object.Destroy(p.avatar.gameObject); p.avatar = null; }   // a new look: drawn again
         }

@@ -55,6 +55,8 @@ public static class AHNetTrade
                     var o = new AHNet.Offer(); var ids = d[0] as string[]; var ns = d[1] as int[]; o.money = d[2] is long ? (long)d[2] : 0;
                     if (ids != null && ns != null) for (int i = 0; i < ids.Length && i < ns.Length; i++) { o.ids.Add(ids[i]); o.ns.Add(ns[i]); }
                     got = true; gotOffer = o;
+                    var mk = d.Length > 3 ? d[3] as string[] : null;   // who made each piece travels with it
+                    if (mk != null) for (int i = 0; i < mk.Length && i < o.ids.Count; i++) if (!string.IsNullOrEmpty(mk[i])) AHMaker.Set(o.ids[i], mk[i]);
                     var p = g.player;
                     for (int i = 0; i < o.ids.Count; i++) if (!p.bag.Add(o.ids[i], o.ns[i])) AHMail.Send(g, peer.name, AHLoc.T("Your bag was full, so the rest of our trade came by mail.", "كانت حقيبتك ممتلئة، فوصل باقي المقايضة بالبريد."), 0, new AHStack { id = o.ids[i], n = o.ns[i] });
                     if (o.money > 0) { p.bag.money += o.money; p.bag.Touch(); }
@@ -79,7 +81,7 @@ public static class AHNetTrade
 
     // ---------------- your side ----------------
     static void Unlock() { AHNet.MyReady = AHNet.TheirReady = AHNet.MyConfirm = AHNet.TheirConfirm = false; }
-    static void SendOffer() { var o = AHNet.MyOffer; AHNet.Raise(AHNet.EvTradeOffer, new object[] { o.ids.ToArray(), o.ns.ToArray(), o.money }, new[] { AHNet.TradeWith }); }
+    static void SendOffer() { var o = AHNet.MyOffer; AHNet.Raise(AHNet.EvTradeOffer, new object[] { o.ids.ToArray(), o.ns.ToArray(), o.money, AHMaker.For(o.ids) }, new[] { AHNet.TradeWith }); }
     static void SendReady() { AHNet.Raise(AHNet.EvTradeReady, AHNet.MyReady, new[] { AHNet.TradeWith }); }
     public static int Offered(string id) { int i = AHNet.MyOffer.ids.IndexOf(id); return i >= 0 ? AHNet.MyOffer.ns[i] : 0; }
     public static void Put(AHGame g, string id, int n)
