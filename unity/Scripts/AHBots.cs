@@ -278,7 +278,7 @@ public class AHBots : MonoBehaviour
             b.life -= dt;
             if (b.life <= 0f && !b.leaving && b.mode != "fight") { b.leaving = true; b.mode = "walk"; b.speed = b.town ? 2.3f : 4.6f; Vector3 away = b.pos - pp; away.y = 0; away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward; GoTo(b, g.Resolve(b.pos + away * 60f, 0.35f)); }
             Think(b, dt, dp);
-            if (KeepClear && dp < 5f) { Vector3 aw = b.pos - pp; aw.y = 0f; if (aw.sqrMagnitude < 0.01f) aw = Vector3.right; b.pos = g.Resolve(b.pos + aw.normalized * (5f - dp), 0.35f); }
+            if (KeepClear && dp < 7f) { Vector3 aw = b.pos - pp; aw.y = 0f; if (aw.sqrMagnitude < 0.01f) aw = Vector3.right; b.pos = g.Resolve(b.pos + aw.normalized * (7f - dp), 0.35f); }
             b.p.pos = b.pos; b.p.yaw = b.yaw; b.p.seen = Time.time;
         }
         Chatter(dt, pp);

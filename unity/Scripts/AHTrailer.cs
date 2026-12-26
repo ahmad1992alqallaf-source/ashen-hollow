@@ -21,9 +21,9 @@ public class AHTrailer : MonoBehaviour
         new Shot("dawn", "meadow", 6f, "descend", "idle") { tod = 0.27f },
         new Shot("crowd", "meadow", 5.5f, "crowd", "idle") { a0 = 10f, a1 = 75f, r = 17f, h = 8f },
         new Shot("road", "meadow", 4f, "track", "run"),
-        new Shot("wolves", "meadow", 5f, "orbit", "fight") { a0 = -40f, a1 = 45f, r = 7f, h = 2.4f },
+        new Shot("wolves", "meadow", 5f, "orbit", "fight") { a0 = -25f, a1 = 25f, r = 8.5f, h = 2.8f },
         new Shot("ride", "sands", 4.5f, "ride", "ride"),
-        new Shot("vale", "vale", 4.5f, "vista", "run") { a0 = -20f, a1 = 25f },
+        new Shot("vale", "vale", 4.5f, "behind", "run"),
         new Shot("frost_fight", "frost", 4.5f, "orbit", "fight") { a0 = 160f, a1 = 230f, r = 6.5f, h = 2.2f },
         new Shot("lava", "ember", 4.5f, "vista", "run") { a0 = -25f, a1 = 15f },
         new Shot("ember_fight", "ember", 4.5f, "orbit", "fight") { a0 = 30f, a1 = 100f, r = 6.5f, h = 2f },
@@ -31,10 +31,10 @@ public class AHTrailer : MonoBehaviour
         new Shot("dungeon", "d_warrens", 4.5f, "orbit", "fight") { a0 = -30f, a1 = 30f, r = 6f, h = 2.2f },
         new Shot("boss_molten", "d_molten", 6.5f, "boss", "boss") { a0 = -50f, a1 = 40f, r = 8f, h = 1.4f, lookH = 2.6f },
         new Shot("boss_frost", "d_frost", 5.5f, "boss", "boss") { a0 = 20f, a1 = -40f, r = 13f, h = 2f, lookH = 3.6f },
-        new Shot("boss_tomb", "d_tomb", 5.5f, "boss", "boss") { a0 = 140f, a1 = 200f, r = 9f, h = 1.6f, lookH = 2.6f },
-        new Shot("abyss", "abyss", 5f, "vista", "run") { a0 = 160f, a1 = 210f },
+        new Shot("boss_tomb", "d_tomb", 5.5f, "boss", "boss") { a0 = -30f, a1 = 25f, r = 9f, h = 1.8f, lookH = 2.6f },
+        new Shot("abyss", "abyss", 5f, "track", "run"),
         new Shot("throne", "raid", 7f, "boss", "boss") { a0 = 200f, a1 = 300f, r = 12f, h = 2.2f, lookH = 3f },
-        new Shot("hero", "meadow", 4.5f, "portrait", "idle") { a0 = -30f, a1 = 30f, r = 3.2f, h = 1.55f, tod = 0.62f },
+        new Shot("hero", "meadow", 4.5f, "portrait", "idle") { a0 = -30f, a1 = 30f, r = 3.2f, h = 1.55f, tod = 0.4f },
     };
     public static Shot[] Artisan =
     {
@@ -49,11 +49,11 @@ public class AHTrailer : MonoBehaviour
         new Shot("mine", "meadow", 5f, "work", "gather") { kind = "mine", a0 = -40f, a1 = 30f },
         new Shot("chop", "meadow", 4.5f, "work", "gather") { kind = "chop", a0 = 40f, a1 = -20f },
         new Shot("herbs", "silkwood", 4.5f, "work", "gather") { kind = "herb", a0 = -30f, a1 = 30f },
-        new Shot("fish", "tide", 6f, "work", "gather") { kind = "fish", a0 = -60f, a1 = -10f, tod = 0.68f },
+        new Shot("fish", "tide", 6f, "work", "gather") { kind = "fish", a0 = -30f, a1 = 20f, tod = 0.47f },
         new Shot("homestead", "homestead", 5f, "crowd", "idle") { a0 = 0f, a1 = 60f, r = 14f, h = 7f },
         new Shot("market", "hc_city", 5f, "crowd", "idle") { a0 = 40f, a1 = 100f, r = 14f, h = 6f },
         new Shot("ride", "kingsroad", 4.5f, "ride", "ride"),
-        new Shot("hero", "meadow", 4.5f, "portrait", "idle") { a0 = 30f, a1 = -30f, r = 3.2f, h = 1.55f, tod = 0.62f },
+        new Shot("hero", "meadow", 4.5f, "portrait", "idle") { a0 = 30f, a1 = -30f, r = 3.2f, h = 1.55f, tod = 0.4f },
     };
     public static string Reel = "classic";
     static Shot[] Pick() { return Reel == "adventure" ? Adventure : Reel == "artisan" ? Artisan : List; }
@@ -98,7 +98,7 @@ public class AHTrailer : MonoBehaviour
         rt = new RenderTexture(W, H, 24); rt.antiAliasing = 4; grab = new Texture2D(W, H, TextureFormat.RGBA32, false); AHBossIntro.Suppress = true;
         // spring in every land for the film (blossom on the air, green fields; the frozen lands keep their snow), and the
         // other travellers keep a step back from the hero so nobody walks across the camera
-        string wasSeason = AHSeason.Force; AHSeason.Force = "spring"; AHBots.KeepClear = true;
+        string wasSeason = AHSeason.Force; AHSeason.Force = "spring"; AHBots.KeepClear = true; AHNetAvatar.FaceCam = cam;
         if (AHGame.I != null) AHSeason.Rebuild(AHGame.I);
         int n = 0;
         foreach (var s in Pick())
@@ -127,7 +127,7 @@ public class AHTrailer : MonoBehaviour
         }
         AHInput.TestMove = Vector2.zero; Time.captureFramerate = 0;
         Debug.Log("Ashen Hollow: trailer frames saved to " + Path.GetFullPath(dir));
-        AHSeason.Force = wasSeason; AHBots.KeepClear = false; if (AHGame.I != null) AHSeason.Rebuild(AHGame.I);
+        AHSeason.Force = wasSeason; AHBots.KeepClear = false; AHNetAvatar.FaceCam = null; if (AHGame.I != null) AHSeason.Rebuild(AHGame.I);
         busy = false; AHBossIntro.Suppress = false; Destroy(rt); Destroy(gameObject);
     }
 
@@ -212,6 +212,88 @@ public class AHTrailer : MonoBehaviour
         if (s.act != "ride" && p.mounted) AHComp.Dismount(g, true);
         Vector3 fwd = p.transform.forward; fwd.y = 0f; fwd.Normalize();
         Vector3 start = p.transform.position;
+        // where the camera is at a moment of the shot (off: degrees added to a circling camera's sweep)
+        void Frame(float u, float e, float off, out Vector3 pos, out Vector3 look)
+        {
+            Vector3 h = p.transform.position; look = h + Vector3.up * 1.2f;
+                Vector3 side = Vector3.Cross(Vector3.up, fwd);
+                switch (s.cam)
+                {
+                    case "descend": pos = Vector3.Lerp(h - fwd * 45f + Vector3.up * 32f + side * 10f, h - fwd * 6.5f + Vector3.up * 2.6f + side * 2f, e); look = Vector3.Lerp(h + fwd * 12f, h + Vector3.up * 1.3f, e); break;
+                    case "track": pos = h + side * 4.5f + Vector3.up * 1.7f - fwd * (1.5f - u * 1.5f); look = h + fwd * 2.5f + Vector3.up * 1.2f; break;
+                    case "ride": pos = h + side * 7.5f + Vector3.up * 2.6f + fwd * (2.5f - u * 2f); look = h + Vector3.up * 1.4f + fwd * 1.2f; break;   // a rider from the side, the whole mount in view
+                    case "behind": pos = h - fwd * (4.2f - u * 0.8f) + Vector3.up * 2.1f + side * (1.2f - u * 2.4f); look = h + fwd * 3f + Vector3.up * 1.4f; break;   // the wings and the back of the gear
+                    case "crowd":
+                    {   // high and wide over the busy square, turning slowly
+                        float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                        pos = h + dir * s.r + Vector3.up * s.h; look = h - dir * 4f + Vector3.up * 1f; break;
+                    }
+                    case "boss":
+                    {   // low, looking up at the boss over the hero's shoulder as the camera circles
+                        Vector3 fp = foe != null ? foe.transform.position : h + fwd * 5f;
+                        Vector3 c = Vector3.Lerp(h, fp, 0.45f); float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad;
+                        Vector3 ax = (h - fp); ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : -fwd; Vector3 sx = Vector3.Cross(Vector3.up, ax);
+                        pos = c + (ax * Mathf.Cos(a) + sx * Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = Vector3.Lerp(c, fp, 0.35f) + Vector3.up * s.lookH; break;
+                    }
+                    case "work":
+                    {   // close beside the hero at the station, drifting round
+                        Vector3 sp2 = spot != null ? spot.pos : h + fwd * 1.5f; Vector3 ax = h - sp2; ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : -fwd;
+                        Vector3 sx = Vector3.Cross(Vector3.up, ax); float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad;
+                        Vector3 c = Vector3.Lerp(h, sp2, 0.4f);
+                        // from the front and side (the hero's face, hands and the work in view, not the back and its wings)
+                        Vector3 d0 = (sx * 0.8f - ax * 0.6f).normalized, d1 = Vector3.Cross(Vector3.up, d0);
+                        pos = c + (d0 * Mathf.Cos(a) + d1 * Mathf.Sin(a)) * 3.6f + Vector3.up * 1.6f; look = c + Vector3.up * 1.1f; break;
+                    }
+                    case "follow": pos = h - fwd * 5.5f + Vector3.up * 2.4f + side * 0.8f; look = h + fwd * 4f + Vector3.up * 1.3f; break;
+                    case "wide": { float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad; pos = h + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = h + Vector3.up * 2f; break; }
+                    case "vista":
+                    {   // from just behind the hero, out over the land, turning slowly
+                        float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad; Vector3 dir = fwd * Mathf.Cos(a) + side * Mathf.Sin(a);
+                        pos = h - dir * 6.5f + Vector3.up * 2.3f + Vector3.Cross(Vector3.up, dir) * 2.6f; look = h + dir * 22f + Vector3.up * 3.2f; break;
+                    }
+                    case "portrait": { float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad; Vector3 face = p.transform.forward; face.y = 0f; face.Normalize(); Vector3 fs = Vector3.Cross(Vector3.up, face); pos = h + (face * Mathf.Cos(a) + fs * Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = h + Vector3.up * 1.35f; break; }
+                    default:
+                    {   // orbit round the fight: the hero and the foe both in the picture, whatever way they turn
+                        Vector3 fp = foe != null ? foe.transform.position : h + fwd * 3f;
+                        Vector3 c = Vector3.Lerp(h, fp, 0.45f); float apart = (fp - h).magnitude;
+                        Vector3 ax = fp - h; ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : fwd; Vector3 sx = Vector3.Cross(Vector3.up, ax);
+                        float a = (Mathf.Lerp(s.a0, s.a1, e) + off) * Mathf.Deg2Rad, rr = Mathf.Max(s.r, apart * 1.3f);
+                        // seen from the side of the pair (90 degrees off their line), sweeping round
+                        pos = c + (sx * Mathf.Cos(a) + ax * Mathf.Sin(a)) * rr + Vector3.up * s.h; look = c + Vector3.up * s.lookH; break;
+                    }
+                }
+        }
+        // what stands in the way: props near the hero (not the hero, the foe, other heroes, or the hall itself)
+        var props = new System.Collections.Generic.List<Bounds>();
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy || r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+            var b = r.bounds; if ((b.center - p.transform.position).sqrMagnitude > 900f) continue;
+            float sz = b.size.magnitude; if (sz < 0.6f || sz > 16f) continue;
+            if (r.transform.IsChildOf(p.transform) || (foe != null && r.transform.IsChildOf(foe.transform)) || r.GetComponentInParent<AHNetAvatar>() != null || r.GetComponentInParent<Canvas>() != null) continue;
+            if (b.Contains(p.transform.position + Vector3.up)) continue;
+            props.Add(b);
+        }
+        float Blocked(Vector3 pos, Vector3 look)
+        {
+            Vector3 d = pos - look; float len = d.magnitude; if (len < 0.01f) return len; var ray = new Ray(look, d / len); float near = len;
+            foreach (var b in props) { float t; if (b.IntersectRay(ray, out t) && t > 0.9f && t < near) { if (!b.Contains(look)) near = t; } }
+            return near;
+        }
+        // a circling camera: the sweep turned so that the least is in the way
+        float camOff = 0f;
+        if (s.cam == "boss" || s.cam == "work" || s.cam == "orbit" || s.cam == "portrait" || s.cam == "crowd" || (s.cam != "descend" && s.cam != "track" && s.cam != "ride" && s.cam != "behind" && s.cam != "follow" && s.cam != "vista" && s.cam != "crowd" && s.cam != "wide"))
+        {
+            float bestScore = float.MaxValue;
+            foreach (float off in new[] { 0f, 40f, -40f, 80f, -80f, 120f, -120f, 160f, -160f })
+            {
+                float score = Mathf.Abs(off) * 0.004f;
+                for (int k = 0; k <= 4; k++) { float uu = k / 4f; Vector3 ps, lk; Frame(uu, uu * uu * (3f - 2f * uu), off, out ps, out lk); float full = (ps - lk).magnitude, free = Blocked(ps, lk); score += (full - free) / Mathf.Max(0.1f, full); }
+                if (score < bestScore - 0.01f) { bestScore = score; camOff = off; }
+            }
+            if (camOff != 0f) Debug.Log("Ashen Hollow: trailer shot " + s.name + " turned " + camOff + " degrees for a clear view");
+        }
+        float pull = 1f;
         Time.captureFramerate = Fps;
         var vattr = new UnityEditor.Media.VideoTrackAttributes { frameRate = new UnityEditor.Media.MediaRational(Fps), width = (uint)W, height = (uint)H, includeAlpha = false, bitRateMode = UnityEditor.VideoBitrateMode.High };
         var enc = new UnityEditor.Media.MediaEncoder(Path.Combine(sd, s.name + ".mp4"), vattr);
@@ -239,52 +321,9 @@ public class AHTrailer : MonoBehaviour
             if (want != Vector3.zero) { Vector3 cf = g.CamForward(), cr = g.CamRight(); AHInput.TestMove = new Vector2(Vector3.Dot(want, cr), Vector3.Dot(want, cf)); }
             else AHInput.TestMove = Vector2.zero;
             yield return new WaitForEndOfFrame();
-            // the camera
-            Vector3 h = p.transform.position, look = h + Vector3.up * 1.2f, pos;
-            Vector3 side = Vector3.Cross(Vector3.up, fwd);
-            switch (s.cam)
-            {
-                case "descend": pos = Vector3.Lerp(h - fwd * 45f + Vector3.up * 32f + side * 10f, h - fwd * 6.5f + Vector3.up * 2.6f + side * 2f, e); look = Vector3.Lerp(h + fwd * 12f, h + Vector3.up * 1.3f, e); break;
-                case "track": pos = h + side * 4.5f + Vector3.up * 1.7f - fwd * (1.5f - u * 1.5f); look = h + fwd * 2.5f + Vector3.up * 1.2f; break;
-                case "ride": pos = h + side * 7.5f + Vector3.up * 2.6f + fwd * (2.5f - u * 2f); look = h + Vector3.up * 1.4f + fwd * 1.2f; break;   // a rider from the side, the whole mount in view
-                case "behind": pos = h - fwd * (4.2f - u * 0.8f) + Vector3.up * 2.1f + side * (1.2f - u * 2.4f); look = h + fwd * 3f + Vector3.up * 1.4f; break;   // the wings and the back of the gear
-                case "crowd":
-                {   // high and wide over the busy square, turning slowly
-                    float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    pos = h + dir * s.r + Vector3.up * s.h; look = h - dir * 4f + Vector3.up * 1f; break;
-                }
-                case "boss":
-                {   // low, looking up at the boss over the hero's shoulder as the camera circles
-                    Vector3 fp = foe != null ? foe.transform.position : h + fwd * 5f;
-                    Vector3 c = Vector3.Lerp(h, fp, 0.45f); float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad;
-                    Vector3 ax = (h - fp); ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : -fwd; Vector3 sx = Vector3.Cross(Vector3.up, ax);
-                    pos = c + (ax * Mathf.Cos(a) + sx * Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = Vector3.Lerp(c, fp, 0.35f) + Vector3.up * s.lookH; break;
-                }
-                case "work":
-                {   // close beside the hero at the station, drifting round
-                    Vector3 sp2 = spot != null ? spot.pos : h + fwd * 1.5f; Vector3 ax = h - sp2; ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : -fwd;
-                    Vector3 sx = Vector3.Cross(Vector3.up, ax); float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad;
-                    Vector3 c = Vector3.Lerp(h, sp2, 0.4f);
-                    pos = c + (ax * Mathf.Cos(a) + sx * Mathf.Sin(a)) * 3.4f + Vector3.up * 1.75f; look = c + Vector3.up * 1.0f; break;
-                }
-                case "follow": pos = h - fwd * 5.5f + Vector3.up * 2.4f + side * 0.8f; look = h + fwd * 4f + Vector3.up * 1.3f; break;
-                case "wide": { float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad; pos = h + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = h + Vector3.up * 2f; break; }
-                case "vista":
-                {   // from just behind the hero, out over the land, turning slowly
-                    float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad; Vector3 dir = fwd * Mathf.Cos(a) + side * Mathf.Sin(a);
-                    pos = h - dir * 6.5f + Vector3.up * 2.3f + Vector3.Cross(Vector3.up, dir) * 2.6f; look = h + dir * 22f + Vector3.up * 3.2f; break;
-                }
-                case "portrait": { float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad; Vector3 face = p.transform.forward; face.y = 0f; face.Normalize(); Vector3 fs = Vector3.Cross(Vector3.up, face); pos = h + (face * Mathf.Cos(a) + fs * Mathf.Sin(a)) * s.r + Vector3.up * s.h; look = h + Vector3.up * 1.35f; break; }
-                default:
-                {   // orbit round the fight: the hero and the foe both in the picture, whatever way they turn
-                    Vector3 fp = foe != null ? foe.transform.position : h + fwd * 3f;
-                    Vector3 c = Vector3.Lerp(h, fp, 0.45f); float apart = (fp - h).magnitude;
-                    Vector3 ax = fp - h; ax.y = 0f; ax = ax.sqrMagnitude > 0.01f ? ax.normalized : fwd; Vector3 sx = Vector3.Cross(Vector3.up, ax);
-                    float a = Mathf.Lerp(s.a0, s.a1, e) * Mathf.Deg2Rad, rr = Mathf.Max(s.r, apart * 1.3f);
-                    // seen from the side of the pair (90 degrees off their line), sweeping round
-                    pos = c + (sx * Mathf.Cos(a) + ax * Mathf.Sin(a)) * rr + Vector3.up * s.h; look = c + Vector3.up * s.lookH; break;
-                }
-            }
+            // the camera (pulled in front of anything that would stand between it and the hero)
+            Vector3 pos, look; Frame(u, e, camOff, out pos, out look);
+            { float full = (pos - look).magnitude, free = Blocked(pos, look); float want2 = full > 0.01f ? Mathf.Clamp01((free - 0.35f) / full) : 1f; pull = want2 < pull ? want2 : Mathf.MoveTowards(pull, want2, 0.04f); pos = look + (pos - look) * Mathf.Max(0.25f, pull); }
             cam.transform.position = pos; cam.transform.LookAt(look);
             if (g.cam != null)
             {   // the game camera's own look (its post-processing, volumes and brightness), only placed elsewhere

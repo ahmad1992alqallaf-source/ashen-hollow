@@ -68,6 +68,7 @@ public class AHNetAvatar : MonoBehaviour
     public void Say(string t) { if (sayT == null) return; sayT.text = AHLoc.Lines(t, 26); sayBg.gameObject.SetActive(true); sayUntil = Time.time + Mathf.Clamp(t.Length * 0.08f + 2f, 3f, 7f); }
 
     float plateT; int beat;
+    public static Camera FaceCam;   // the trailer's camera, while it films (the name plates turn to it)
     void Update()
     {
         if (peer == null) { Destroy(gameObject); return; }
@@ -95,7 +96,7 @@ public class AHNetAvatar : MonoBehaviour
             anim.Tick(dt);
         }
         // the name plate faces the camera
-        var cam = Camera.main;
+        var cam = FaceCam != null ? FaceCam : Camera.main;
         if (nameT != null && cam != null) nameT.transform.parent.rotation = Quaternion.LookRotation(nameT.transform.parent.position - cam.transform.position);
         if (sayBg != null && sayBg.gameObject.activeSelf && Time.time > sayUntil) sayBg.gameObject.SetActive(false);
         if ((plateT -= dt) <= 0f) { plateT = 1f; Plate(); }
