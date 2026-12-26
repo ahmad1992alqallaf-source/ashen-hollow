@@ -241,6 +241,8 @@ public static class AHFun3
         if (AHFun4.WheelReady) l.Add(AHLoc.T("A free spin on the daily wheel", "دورة مجانية في عجلة اليوم"));
         int bn = 0; foreach (var b in Today(p)) if (!b.done) bn++;
         if (bn > 0) l.Add(AHLoc.T(bn + " bounties on the board today", bn + " مكافآت على اللوحة اليوم"));
+        if (p.level >= 8) l.Add(AHLoc.T("Champions roam the wild lands: glowing beasts with big purses", "الأبطال يجوبون البراري: وحوش متوهجة بجوائز كبيرة"));
+        if (p.level >= 5 && l.Count < 7) l.Add(AHLoc.T("Bring a friend: type /code, you both get the Golden Steed", "ادعُ صديقاً: اكتب ‎/code وتحصلان على الحصان الذهبي"));
         if (l.Count == 0) l.Add(AHLoc.T("All quiet. The realm waited for you.", "كل شيء هادئ. المملكة انتظرتك."));
         return l;
     }

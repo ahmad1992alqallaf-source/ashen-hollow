@@ -145,6 +145,7 @@ public static class AHTraining
         if (OnIsland && Step >= Steps.Length && !AHPrefs.HasKey(KSnap)) { AHPrefs.SetString(KSnap, Snap(p.bag)); Step = 0; }   // came by another road
         StepReset();
         if (OnIsland) AHTrainingIsland.Dress(g);
+        AHPrologue.LandReady();
         int arr = AHPrefs.GetInt("ah_train_arrive", 0);
         if (arr != 0 && !OnIsland && g.ui != null)
         {
@@ -232,6 +233,7 @@ public static class AHTraining
     public static void Tick(AHGame g, float dt)
     {
         if (!Active) return;
+        if (AHPrologue.Tick(g, dt)) return;   // the cold open, once: the night the sky burned
         var p = g.player; if (p == null || p.dead) return;
         // Artisans skip the fighting lessons
         while (p.path == "artisan" && Cur != null && System.Array.IndexOf(ArtisanSkip, Cur.id) >= 0) { Step = Step + 1; StartStep(g); }

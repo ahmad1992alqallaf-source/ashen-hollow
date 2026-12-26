@@ -241,6 +241,8 @@ public static class AHRemote
                     }
                     return n + " on roads" + sb;
                 }
+            case "prologue": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; AHPrologue.Reset(); AHTraining.Visit(g); return "ok"; }
+            case "stage": return AHPrologue.Info + " · training step " + AHTraining.Step;
             case "champ":
                 {
                     // champ: the hero beside the nearest champion, facing it
