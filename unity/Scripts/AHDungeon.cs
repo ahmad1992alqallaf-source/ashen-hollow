@@ -420,7 +420,8 @@ public class AHDungeon : MonoBehaviour
         {
             g.quests.Event("dclear", id, 1, g);
             AHChallenge.OnBoss(g);
-            Chest(m.transform.position, sets, gems[Random.Range(0, 3)], 1 + Mathf.FloorToInt(tier));
+            Chest(m.transform.position, sets, gems[Random.Range(0, 3)], 1 + Mathf.FloorToInt(tier) + AHDungeonMode.ExtraPrizes);
+            AHDungeonMode.OnClear(g, id);
             int clears; long at; Rec(id, out clears, out at);
             clears++; AHPrefs.SetString(Key(id), clears + "|" + NowMs);
             string name = AHJson.S(def, "name");

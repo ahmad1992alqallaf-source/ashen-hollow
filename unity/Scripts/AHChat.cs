@@ -85,10 +85,11 @@ public static class AHChat
         string[] emotes = { "wave", "bow", "cheer", "dance", "sit", "point", "no", "box", "talk", "fold", "eat" };
         if (c == "nod") c = "yes";
         if (Array.IndexOf(emotes, c) >= 0 || c == "yes") { p.Emote(c); var d = AHEmote.Find(c); Add("system", (string.IsNullOrEmpty(p.heroName) ? "You" : p.heroName) + " " + (d != null ? d.verb : c) + "."); return; }
+        if (AHInvite.Command(g, c)) return;
         if (c == "bots off" || c == "bots on") { AHBots.On = c == "bots on"; Add("system", c == "bots on" ? "Other travellers are back in the lands." : "Other travellers are hidden. /bots on brings them back."); return; }
         switch (c)
         {
-            case "help": Add("system", "Commands: /wave /bow /nod /no /cheer /dance /sit /point /story /deep /map /where /time /bug /version"); return;
+            case "help": Add("system", "Commands: /wave /bow /nod /no /cheer /dance /sit /point /story /deep /map /where /time /bug /version /code /join /bots"); return;
             case "story": Add("story", AHStory.Status(p)); g.ui.OpenChat(false); g.ui.OpenStory(); return;
             case "deep": Add("system", "The Ashen Deep · this week " + AHDeep.WeekBoss.name + " · " + AHDeep.WeekTwist.name + (AHDeep.Best > 0 ? " · your best " + AHDeep.Clock(AHDeep.Best) : "")); return;
             case "map": g.ui.OpenChat(false); g.ui.OpenMap(); return;

@@ -241,6 +241,17 @@ public static class AHRemote
                     }
                     return n + " on roads" + sb;
                 }
+            case "champ":
+                {
+                    // champ: the hero beside the nearest champion, facing it
+                    var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing";
+                    var m = AHChampions.Nearest(g.player.transform.position); if (m == null) return "no champion here";
+                    var d = g.player.transform.position - m.transform.position; d.y = 0f; if (d.sqrMagnitude < 0.01f) d = Vector3.forward; d = d.normalized;
+                    var to = m.transform.position + d * 7f; to.y = g.player.transform.position.y; g.player.transform.position = to;
+                    g.camYaw = Quaternion.LookRotation(-d).eulerAngles.y; AHGame.FreeCam = false;
+                    return "ok " + AHChampions.PowerOf(m) + " " + m.type.name + " (" + AHChampions.Count + " here)";
+                }
+            case "swing": { var g = AHGame.I; if (!Application.isPlaying || g == null) return "not playing"; AHPolish.Swing(g.player, a == "big"); return "ok"; }
             case "bots": return "travellers " + AHBots.Count + " · drawn " + Object.FindObjectsByType<AHNetAvatar>(FindObjectsSortMode.None).Length;
             case "town": AHTownLife.Test(a); return "ok";
             case "info": return a == "race" ? AHRace.Info : a == "area" ? AHGame.AreaId + (AHTownLife.I != null ? " (town life on)" : "") : "?";

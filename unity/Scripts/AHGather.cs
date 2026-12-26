@@ -510,6 +510,7 @@ public static class AHGather
         if (s == null) return;
         if (s.use != null) { s.use(); return; }
         if (s.kind == "gate" && s.gate.dung != null && !AHDungeon.CanEnter(g, s.gate.dung)) return;
+        if (s.kind == "gate" && AHDungeonMode.Ask(g, s)) return;   // a dungeon: how hard?
         if (s.kind == "gate") { g.Travel(s.gate.to, s.gate.tx, s.gate.tz, s.gate.f); return; }
         if (r == null && (s.kind == "anvil" || s.kind == "loom" || s.kind == "brew" || s.kind == "jewel" || s.kind == "oven" || s.kind == "mill" || s.kind == "dairy" || s.kind == "spin" || s.kind == "compost")) { g.ui.OpenCraft(s); return; }
         if (r == null && !CanDo(p, s, true)) return;

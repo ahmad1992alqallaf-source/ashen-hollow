@@ -336,6 +336,15 @@ public class AHMob : MonoBehaviour
         if (hasClips && windup <= 0f && Random.value < 0.5f) anim.Play("HitReact", false, 1.3f, true);
     }
 
+    // a traveller's blows on a world boss or a rare: real damage, but never the last blow (that one is yours)
+    public void BotHitBig(int dmg, bool show)
+    {
+        if (dead) return;
+        hp = Mathf.Max(type.hp * 0.06f, hp - dmg);
+        if (show && g.ui != null) g.ui.Float(transform.position + Vector3.up * 2.2f, dmg.ToString("#,0"), new Color(0.8f, 0.8f, 0.85f, 0.75f), 0.75f);
+        if (hasClips && windup <= 0f && Random.value < 0.15f) anim.Play("HitReact", false, 1.3f, true);
+    }
+
     public void Hurt(int dmg, AHPlayer by, bool quiet = false)
     {
         if (dead) return;
@@ -354,6 +363,7 @@ public class AHMob : MonoBehaviour
             // a critical: big and gold with a "!"; a spell: its element's colour; a plain hit: pale gold
             bool crit = by != null && !quiet && AHPlayer.critFrame == Time.frameCount; bool el = by != null && !quiet && AHPlayer.elFrame == Time.frameCount;
             AHPlayer.critFrame = -1; AHPlayer.elFrame = -1;
+            if (crit && hp > 0f) AHPolish.Knock(this, by);   // a critical throws it back a step
             Color c = quiet ? new Color(1f, 0.6f, 0.3f) : el ? AHUI.ElementColor(AHPlayer.hitEl) : new Color(1f, 0.92f, 0.5f);
             if (crit) g.ui.Float(transform.position + Vector3.up * 1.8f, dmg.ToString("#,0") + "!", Color.Lerp(new Color(1f, 0.78f, 0.15f), c, 0.25f), 1.6f);
             else g.ui.Float(transform.position + Vector3.up * 1.6f, dmg.ToString("#,0"), c, quiet ? 0.85f : 1f);
@@ -458,6 +468,8 @@ public class AHMob : MonoBehaviour
     void Die(AHPlayer by)
     {
         if (by != null) AHExtras.OnKill(by);   // weapon mastery
+        if (by != null && by == g.player) AHPolish.BossDown(this, by);
+        if (by != null) AHChampions.OnKill(g, this, by);   // a champion: a second share of the spoils   // a boss falls: the world slows for a breath
         dead = true; hp = 0f; windup = 0f; skinned = false; corpseT = 40f; respawnT = 0f; voiceT = 0f; Voice("death", 1f);
         // every beast comes back 30-35 s after it fell (bosses and slow ones keep their own longer wait), so a cleared
         // spot stays clear long enough to loot and skin in peace

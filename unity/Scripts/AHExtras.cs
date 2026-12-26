@@ -242,6 +242,11 @@ public partial class AHUI
                 var pb = Img("Pose", photoBar, white, new Vector2(1f, 0.5f), new Vector2(-390, 0), new Vector2(140, 50), new Color(0.2f, 0.14f, 0.1f, 0.85f));
                 Center(Label(pb, "T", "POSE", 16, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(140, 30), Color.white));
                 taps.Add(new TapBtn { rt = pb, act = () => { photoPose = (photoPose + 1) % PhotoPoses.Length; g.player.Emote(PhotoPoses[photoPose]); } });
+                // share the last picture (to friends, a chat, a story)
+                photoBar.sizeDelta = new Vector2(750, 60);
+                var sb = Img("Share", photoBar, white, new Vector2(1f, 0.5f), new Vector2(-540, 0), new Vector2(140, 50), new Color(0.16f, 0.36f, 0.5f, 0.9f));
+                Center(Label(sb, "T", AHLoc.T("SHARE", "مشاركة"), 16, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(140, 30), Color.white));
+                taps.Add(new TapBtn { rt = sb, act = SharePhoto });
             }
             photoBar.gameObject.SetActive(true); photoBar.SetAsLastSibling();
         }
@@ -271,6 +276,54 @@ public partial class AHUI
         if (photoBar != null) { photoWash.transform.SetAsLastSibling(); photoBar.SetAsLastSibling(); }
         if (photoFilterT != null) photoFilterT.text = FilterNames[photoFilterI];
     }
+    // the game's name in the corner of every picture (so a shared picture says where it came from)
+    RectTransform photoMark;
+    void Mark(bool on)
+    {
+        if (photoMark == null)
+        {
+            photoMark = Box("PhotoMark", transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24, 22), new Vector2(420, 70));
+            var t = Label(photoMark, "T", "ASHEN HOLLOW", 34, TextAnchor.LowerRight, new Vector2(0, 14), new Vector2(420, 44), new Color(1f, 0.86f, 0.58f, 0.92f)); t.fontStyle = FontStyle.Bold;
+            t.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+            photoMarkSub = Label(photoMark, "S", "", 15, TextAnchor.LowerRight, new Vector2(0, -12), new Vector2(420, 24), new Color(1f, 1f, 1f, 0.85f));
+            photoMarkSub.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+        }
+        var p = g.player; photoMarkSub.text = (p != null ? (string.IsNullOrEmpty(p.heroName) ? "" : p.heroName + "  ·  ") + "lv " + p.level + " " + (p.cls != null ? p.cls.name : "") + "  ·  " : "") + (g.data != null ? g.data.region : "");
+        photoMark.gameObject.SetActive(on); if (on) photoMark.SetAsLastSibling();
+    }
+    Text photoMarkSub; string lastPhoto;
+    void SharePhoto()
+    {
+        if (string.IsNullOrEmpty(lastPhoto) || !System.IO.File.Exists(lastPhoto)) { Toast(AHLoc.T("Take a picture first (SNAP).", "التقط صورة أولاً."), 2.5f); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try
+        {
+            using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+            using (var cr = act.Call<AndroidJavaObject>("getContentResolver"))
+            using (var media = new AndroidJavaClass("android.provider.MediaStore$Images$Media"))
+            {
+                string uri = media.CallStatic<string>("insertImage", cr, lastPhoto, "Ashen Hollow", "Ashen Hollow");
+                if (string.IsNullOrEmpty(uri)) { Toast(AHLoc.T("Couldn't share the picture.", "تعذرت المشاركة."), 2.5f); return; }
+                using (var ic = new AndroidJavaClass("android.content.Intent"))
+                using (var intent = new AndroidJavaObject("android.content.Intent"))
+                using (var uc = new AndroidJavaClass("android.net.Uri"))
+                {
+                    intent.Call<AndroidJavaObject>("setAction", "android.intent.action.SEND");
+                    intent.Call<AndroidJavaObject>("setType", "image/png");
+                    var u = uc.CallStatic<AndroidJavaObject>("parse", uri);
+                    intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.STREAM", u);
+                    intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.TEXT", AHLoc.T("Come play Ashen Hollow with me!", "تعال العب آشن هولو معي!"));
+                    var chooser = ic.CallStatic<AndroidJavaObject>("createChooser", intent, AHLoc.T("Share your picture", "شارك صورتك"));
+                    act.Call("startActivity", chooser);
+                }
+            }
+        }
+        catch (Exception e) { Debug.LogWarning("Ashen Hollow: share failed " + e.Message); Toast(AHLoc.T("Saved to your photos.", "حُفظت في صورك."), 2.5f); }
+#else
+        Toast(AHLoc.T("Saved: ", "حُفظت: ") + lastPhoto, 3f);
+#endif
+    }
     void Snap()
     {
         string name = "AshenHollow_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
@@ -279,10 +332,13 @@ public partial class AHUI
     }
     System.Collections.IEnumerator SnapLater(string name)
     {
+        Mark(true);
         yield return new WaitForEndOfFrame();
         Texture2D albumShot = null; if (AHFun3.NearSpot(g) != null) { try { albumShot = ScreenCapture.CaptureScreenshotAsTexture(); } catch { } }
         ScreenCapture.CaptureScreenshot(name);
         yield return null;
+        Mark(false);
+        lastPhoto = Application.isMobilePlatform ? System.IO.Path.Combine(Application.persistentDataPath, name) : System.IO.Path.GetFullPath(name);
         if (albumShot != null) AHFun3.OnSnap(g, albumShot);
         photoBar.gameObject.SetActive(true);
         AHSound.Play("coin");

@@ -258,7 +258,7 @@ public class AHGame : MonoBehaviour
         SelectAtStart = false;
         camTarget = player.transform.position;
         travelLock = Time.time + 1.5f;
-        AHLoading.Ready(); AHFun3.LandReady(); AHNet.LandReady(this); AHBots.LandReady(this); StartCoroutine(AHLoading.TakeShot(this, AreaId));
+        AHLoading.Ready(); AHFun3.LandReady(); AHNet.LandReady(this); AHBots.LandReady(this); AHPolish.LandReady(this); StartCoroutine(AHLoading.TakeShot(this, AreaId));
         if (arriving)
         {
             arriving = false;
@@ -1221,6 +1221,9 @@ public class AHGame : MonoBehaviour
         sun.transform.rotation = Quaternion.LookRotation(-toLight);
         sun.intensity = 0.42f + 0.78f * dl;   // the moon lights the night a little
         sun.color = Color.Lerp(MoonC, SunC, dl);
+        // golden hour: the sun warms to amber as it nears the horizon
+        float golden = Mathf.Clamp01(1f - Mathf.Abs(dl - 0.62f) / 0.3f) * (up ? 1f : 0f);
+        sun.color = Color.Lerp(sun.color, new Color(1f, 0.74f, 0.46f), golden * 0.55f);
 
         Vector3 sunDir = new Vector3(-Mathf.Cos(a), Mathf.Sin(a), 0.45f).normalized;
         Shader.SetGlobalColor("_AH_Sky", Color.Lerp(hor, zen, 0.4f));

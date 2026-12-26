@@ -835,6 +835,7 @@ public class AHPlayer : MonoBehaviour
             if (g.ui != null) g.ui.Float(transform.position + Vector3.up * 2.5f, "Combo!", new Color(1f, 0.75f, 0.3f));
             AHFx.Ring(transform.position, 0.3f, 1.8f, cls.color, 0.3f);
         }
+        if (!Ranged) AHPolish.Swing(this, comboMul > 1f);   // a bright slash through the air
         if (anim != null && comboMul > 1f && !Ranged && anim.Has("Sword_Heavy_Combo")) { anim.Play("Sword_Heavy_Combo", false, 1.5f, true); poseT = 0f; atkT = Mathf.Max(atkT, 0.6f); hitAt = 0.3f; }
         else if (anim != null)
         {
@@ -1249,6 +1250,7 @@ public class AHPlayer : MonoBehaviour
         if (AHTraining.NoXp) return;
         int before = level;
         n = Mathf.RoundToInt(n * (1f + AHMeal.Fx(this, "xp")) * (fromKill ? AHTown.ClassXpK(this) : 1f));
+        if (fromKill && AHNet.InParty) n = Mathf.RoundToInt(n * 1.2f);   // fighting together: 20% more experience
         if (fromKill && rested > 0) { long rb = System.Math.Min(rested, n); rested -= rb; n += (int)rb; }
         if (fromKill && g.ui != null) g.ui.Float(transform.position + Vector3.up * 2.3f, "+" + n + " XP", new Color(0.79f, 0.91f, 0.66f));
         var t = AHDB.ClAt;
@@ -1269,6 +1271,7 @@ public class AHPlayer : MonoBehaviour
             Recalc();
             if (g.ui != null) g.ui.Banner("Level " + after, cls.name + " level up");
             AHBots.OnPlayerLevel();
+            AHInvite.OnLevel(g);
             // a moment for it: the camera swings around the hero in a column of light
             g.cineT = 2.4f;
             AHFx.Pillar(transform.position, 1.2f, 6f, new Color(1f, 0.85f, 0.45f, 0.6f), 1.6f);

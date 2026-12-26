@@ -55,6 +55,7 @@ public class AHBots : MonoBehaviour
         bool mobile = Application.isMobilePlatform;
         int n = PlayerInTown ? (mobile ? 14 : 20) : (mobile ? 7 : 10);   // a busy server: towns crowded, lands lively
         if (g.IsNight) n = Mathf.RoundToInt(n * 0.85f);
+        if (!PlayerInTown && g.player != null && BigOne() != null) n += mobile ? 4 : 7;   // word spreads: a world boss draws a crowd
         n -= AHNet.Peers.Count * 2;   // real heroes online take their places
         return Mathf.Max(0, n);
     }
@@ -194,7 +195,8 @@ public class AHBots : MonoBehaviour
             if (c.StartsWith("Dance") && !Chance(0.2)) c = "Idle";
             Clip(b, c, true); return;
         }
-        // out in the land
+        // out in the land: a world boss or a rare close by draws a crowd
+        if (Raid(b)) return;
         if (!b.artisan && k < 0.68 && Fight(b)) return;
         if (b.artisan && k < 0.25 && Fight(b)) return;
         if (k < (b.artisan ? 0.9 : 0.82) && Gather(b)) return;
@@ -232,6 +234,28 @@ public class AHBots : MonoBehaviour
         if (best == null) return false;
         b.foe = best; b.mode = "fight"; b.speed = 4.6f; b.atkT = 0.3f; b.t = 40f;
         b.dmg = Mathf.Max(1, Mathf.RoundToInt(best.type.hp / Range(6f, 10f)));
+        return true;
+    }
+    // a world boss or rare monster nearby: up to eight travellers go and fight it alongside you
+    AHMob BigOne()
+    {
+        var pp = g.player.transform.position; AHMob best = null; float bd = 90f * 90f;
+        foreach (var m in g.mobs)
+        {
+            if (m == null || m.dead || m.type == null) continue;
+            if (!(AHEvents.IsWorldBoss(m.type.id) || m.type.rare)) continue;
+            float d = (m.transform.position - pp).sqrMagnitude; if (d < bd) { bd = d; best = m; }
+        }
+        return best;
+    }
+    bool Raid(Bot b)
+    {
+        var m = BigOne(); if (m == null) return false;
+        int on = 0; foreach (var o in bots) if (o.mode == "raid") on++;
+        if (on >= 8 || (b.artisan && Chance(0.6))) return false;
+        b.foe = m; b.mode = "raid"; b.speed = 5f; b.atkT = Range(0.2f, 1.2f); b.t = 90f;
+        b.dmg = Mathf.Max(1, Mathf.RoundToInt(m.type.hp / Range(140f, 220f)));
+        if (Chance(0.25)) SayLater(b, b.arabic ? Pick(new[] { "الزعيم طلع!", "يلا نهجم", "تجمعوا!" }) : Pick(new[] { "world boss up!", "everyone here!", "go go go", "pull it to the open" }), Range(0.5f, 3f));
         return true;
     }
     bool Talk(Bot b)
@@ -277,6 +301,7 @@ public class AHBots : MonoBehaviour
             if (dp > 110f || (b.leaving && (dp > 50f || b.life < -30f))) { Remove(b); continue; }
             b.life -= dt;
             if (b.life <= 0f && !b.leaving && b.mode != "fight") { b.leaving = true; b.mode = "walk"; b.speed = b.town ? 2.3f : 4.6f; Vector3 away = b.pos - pp; away.y = 0; away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward; GoTo(b, g.Resolve(b.pos + away * 60f, 0.35f)); }
+            if (!b.town && b.mode != "raid" && !b.leaving && (b.think -= dt) <= 0f) { b.think = Range(4f, 8f); if (BigOne() != null && Chance(0.5)) Raid(b); }
             Think(b, dt, dp);
             if (KeepClear && dp < 7f) { Vector3 aw = b.pos - pp; aw.y = 0f; if (aw.sqrMagnitude < 0.01f) aw = Vector3.right; b.pos = g.Resolve(b.pos + aw.normalized * (7f - dp), 0.35f); }
             b.p.pos = b.pos; b.p.yaw = b.yaw; b.p.seen = Time.time;
@@ -332,6 +357,29 @@ public class AHBots : MonoBehaviour
                         string clip = b.ranged ? (b.cls.id == "ranger" ? "Pistol_Shoot|Shoot" : "Spell_Simple_Shoot|Shoot") : ((b.p.beat & 1) == 0 ? "Sword_Regular_A|1H_Melee_Attack" : "Sword_Regular_B|1H_Melee_Attack");
                         b.p.clip = clip; b.p.loop = false; b.p.speed = 1.3f; b.p.beat++;
                         m.BotHit(Mathf.Max(1, Mathf.RoundToInt(b.dmg * Range(0.8f, 1.2f))), b.pos, dp < 22f);
+                    }
+                    return;
+                }
+            case "raid":
+                {
+                    var m = b.foe;
+                    if (m == null || m.dead || (b.t -= dt) <= 0f)
+                    {
+                        if (m != null && m.dead && Chance(0.4)) Say(b, b.arabic ? Pick(new[] { "كفو!", "ههه خلصناه", "مبروك يا شباب" }) : Pick(new[] { "gg!", "ez", "nice one all", "gg wp" }));
+                        Choose(b); return;
+                    }
+                    Vector3 mp = m.transform.position; float reach = (b.ranged ? 9f : 2.2f) + m.type.radius;
+                    // spread round it, not all in one spot
+                    Vector3 around = mp + Quaternion.Euler(0f, (b.p.actor % 12) * 30f, 0f) * Vector3.forward * reach * 0.9f;
+                    if ((mp - b.pos).magnitude > reach + 0.5f) { b.to = around; b.path.Clear(); Step(b, dt); return; }
+                    Face(b, mp);
+                    if ((b.atkT -= dt) <= 0f)
+                    {
+                        b.atkT = Mathf.Max(0.8f, b.cls.atkCd * Range(1.2f, 1.7f));
+                        string clip = b.ranged ? (b.cls.id == "ranger" ? "Pistol_Shoot|Shoot" : "Spell_Simple_Shoot|Shoot") : ((b.p.beat & 1) == 0 ? "Sword_Regular_A|1H_Melee_Attack" : "Sword_Regular_B|1H_Melee_Attack");
+                        b.p.clip = clip; b.p.loop = false; b.p.speed = 1.3f; b.p.beat++;
+                        m.BotHitBig(Mathf.Max(1, Mathf.RoundToInt(b.dmg * Range(0.8f, 1.2f))), dp < 25f);
+                        if (b.ranged) AHSpark.Burst(mp + Vector3.up * (1f + m.type.radius * 0.5f), b.cls.color, 5, 2.5f, 0.3f, 0.12f, 0.5f);
                     }
                     return;
                 }
