@@ -312,6 +312,30 @@ public class AHMob : MonoBehaviour
     public string Label { get { return (golden ? "Golden " + type.name.ToLowerInvariant() : type.name) + " · lv " + type.lvl; } }
     public bool Stunned { get { return stunT > 0f; } }
 
+    // ---------- other travellers (AHBots): they fight the land's beasts too ----------
+    // A traveller's blows never turn the beast on you, never count for your quests and leave nothing to loot: the beast
+    // squares up to the traveller, trades blows (only for show) and falls; it comes back like any other.
+    [System.NonSerialized] public Vector3 botFoe; [System.NonSerialized] public float botFoeUntil;
+    public bool FreeForBot { get { return !dead && !away && state == State.Wander && !provoked && !add && !type.elite && !type.rare && type.dmg > 0 && (botFoeUntil < Time.time); } }
+    public bool FightingBot { get { return !dead && botFoeUntil >= Time.time && state == State.Wander; } }
+    public void BotHit(int dmg, Vector3 from, bool show)
+    {
+        if (dead || state != State.Wander) return;
+        botFoe = from; botFoeUntil = Time.time + 4f;
+        hp -= dmg;
+        if (show && g.ui != null) g.ui.Float(transform.position + Vector3.up * 1.6f, dmg.ToString("#,0"), new Color(0.85f, 0.85f, 0.85f, 0.8f), 0.75f);
+        if (hp <= 0f)
+        {
+            dead = true; hp = 0f; windup = 0f; skinned = true; corpseT = 6f; respawnT = 0f; voiceT = 0f; botFoeUntil = 0f;
+            respawnAt = Time.time + (type.respawn > 35f ? type.respawn : Random.Range(30f, 35f));
+            loot.Clear(); lootMoney = 0; burnT = poisonT = slowT = rootT = stunT = fearT = 0f;
+            if (show) Voice("death", 0.6f);
+            FallDown();
+            return;
+        }
+        if (hasClips && windup <= 0f && Random.value < 0.5f) anim.Play("HitReact", false, 1.3f, true);
+    }
+
     public void Hurt(int dmg, AHPlayer by, bool quiet = false)
     {
         if (dead) return;
@@ -440,6 +464,12 @@ public class AHMob : MonoBehaviour
         respawnAt = Time.time + (type.respawn > 35f ? type.respawn : Random.Range(30f, 35f));
         loot.Clear(); lootMoney = 0;
         burnT = poisonT = slowT = rootT = stunT = fearT = 0f;
+        FallDown();
+        g.OnKill(type.id);
+        AfterDeath(by);
+    }
+    void FallDown()
+    {
         if (hasClips && anim.Has("Death")) anim.Play("Death", false, 1f, true);
         else
         {
@@ -463,7 +493,9 @@ public class AHMob : MonoBehaviour
             }
             else fallT = 1f;   // the serpent slumps by itself
         }
-        g.OnKill(type.id);
+    }
+    void AfterDeath(AHPlayer by)
+    {
         AHSpark.Burst(transform.position + Vector3.up * 0.6f, new Color(0.9f, 0.85f, 0.75f, 0.7f), 18, 2f, 0.7f, 0.2f, 1.2f);
         if (by != null) AHLoot.OnKill(g, this, by);
         if (by != null) AHTreasure.OnKill(g, this, by);
@@ -630,6 +662,13 @@ public class AHMob : MonoBehaviour
                 else { dir = back.normalized; spd = type.speed * 1.2f; }
                 break;
             default:
+                if (botFoeUntil >= Time.time)
+                {
+                    Vector3 tb = botFoe - pos; tb.y = 0;
+                    if (tb.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, g.Face(tb), 1f - Mathf.Exp(-dt * 8f));
+                    if (atkCd <= 0f) { atkCd = type.atkCd * 1.2f; if (hasClips) anim.Play("Attack", false, 1.2f, true); }
+                    break;
+                }
                 wanderWait -= dt;
                 Vector3 w = wanderTo - pos; w.y = 0;
                 if (w.magnitude > 0.3f) { dir = w.normalized; spd = type.speed * 0.35f; }

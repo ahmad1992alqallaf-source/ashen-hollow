@@ -270,6 +270,24 @@ public partial class AHUI
 
     static List<object> LookList(string name) { return AHJson.A(AHJson.O(AHDB.Rules, "LOOK"), name); }
 
+    // a whole random look from the creator's own choices (the land's other travellers: AHBots)
+    public static AHLook RandomLook(System.Random r)
+    {
+        var L = new AHLook();
+        Func<string, string, string> pick = (k, sex) => { var o = Opts(k, sex); return o.Count > 0 ? o[r.Next(o.Count)].Key : null; };
+        Func<string, int> idx = n => { var l = LookList(n); return l != null && l.Count > 0 ? r.Next(l.Count) : 0; };
+        L.sex = r.NextDouble() < 0.5 ? "f" : "m";
+        foreach (var k in new[] { "body", "eyeShape", "brow", "mouth", "nose", "ears" }) { var v = pick(k, null); if (v != null) LookSet(L, k, v); }
+        var h = pick("height", null); if (h != null) LookSet(L, "height", h);
+        L.hair = pick("hair", L.sex) ?? L.hair;
+        L.beard = L.sex == "m" && r.NextDouble() < 0.4 ? (pick("beard", null) ?? "none") : "none";
+        L.mark = r.NextDouble() < 0.2 ? (pick("mark", null) ?? "none") : "none";
+        L.skin = idx("SKIN"); L.hairCol = idx("HAIR"); L.markCol = idx("MARKC"); L.cloth = idx("CLOTH");
+        L.eye = r.NextDouble() < 0.5 ? -1 : idx("EYE"); L.hiCol = r.NextDouble() < 0.7 ? -1 : idx("HAIR");
+        FitHair(L);
+        return L;
+    }
+
     static string LookGet(AHLook L, string k)
     {
         var f = typeof(AHLook).GetField(k);

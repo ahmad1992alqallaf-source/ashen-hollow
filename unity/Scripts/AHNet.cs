@@ -43,6 +43,8 @@ public static class AHNet
     {
         public int actor; public string name = "Hero", cls = "warrior", look = "", gear = "", costume = "", title = "", mount = ""; public int level = 1, hp = 1, maxHp = 1;
         public Vector3 pos; public float yaw; public string clip = "Idle"; public bool loop = true, mounted; public float speed = 1f; public float seen;
+        public int beat;     // a new swing of the same clip (travellers: AHBots)
+        public bool bot;     // one of the land's other travellers, not someone online
         public AHNetAvatar avatar;
     }
     public static readonly Dictionary<int, Peer> Peers = new Dictionary<int, Peer>();

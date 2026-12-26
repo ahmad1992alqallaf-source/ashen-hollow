@@ -67,7 +67,7 @@ public class AHNetAvatar : MonoBehaviour
     }
     public void Say(string t) { if (sayT == null) return; sayT.text = AHLoc.Lines(t, 26); sayBg.gameObject.SetActive(true); sayUntil = Time.time + Mathf.Clamp(t.Length * 0.08f + 2f, 3f, 7f); }
 
-    float plateT;
+    float plateT; int beat;
     void Update()
     {
         if (peer == null) { Destroy(gameObject); return; }
@@ -85,7 +85,13 @@ public class AHNetAvatar : MonoBehaviour
         if (anim != null)
         {
             string c = string.IsNullOrEmpty(peer.clip) ? "Idle" : peer.clip;
-            if (c != playing || peer.loop) { if (c != playing) { if (!anim.Play(c, peer.loop, peer.speed, true)) anim.Play("Idle", true); playing = c; } }
+            if (c != playing || peer.beat != beat)
+            {
+                // "A|B": the first clip this hero has
+                bool ok = false; foreach (var one in c.Split('|')) if (anim.Play(one, peer.loop, peer.speed, true)) { ok = true; break; }
+                if (!ok) anim.Play("Idle", true);
+                playing = c; beat = peer.beat;
+            }
             anim.Tick(dt);
         }
         // the name plate faces the camera

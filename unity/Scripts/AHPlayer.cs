@@ -1268,6 +1268,7 @@ public class AHPlayer : MonoBehaviour
         {
             Recalc();
             if (g.ui != null) g.ui.Banner("Level " + after, cls.name + " level up");
+            AHBots.OnPlayerLevel();
             // a moment for it: the camera swings around the hero in a column of light
             g.cineT = 2.4f;
             AHFx.Pillar(transform.position, 1.2f, 6f, new Color(1f, 0.85f, 0.45f, 0.6f), 1.6f);

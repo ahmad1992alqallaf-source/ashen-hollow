@@ -71,6 +71,7 @@ public static class AHChat
         string me = string.IsNullOrEmpty(p.heroName) ? "You" : p.heroName;
         Add("you", me + ": " + text);
         AHNet.SendChat(text);   // everyone online in this land reads it
+        AHBots.OnPlayerSay(text);   // a traveller close by may answer
         if (g.ui != null) g.ui.SayBubble(text);
         // someone close by answers with their own words
         var n = AHNpc.Nearest(p.transform.position);
@@ -84,6 +85,7 @@ public static class AHChat
         string[] emotes = { "wave", "bow", "cheer", "dance", "sit", "point", "no", "box", "talk", "fold", "eat" };
         if (c == "nod") c = "yes";
         if (Array.IndexOf(emotes, c) >= 0 || c == "yes") { p.Emote(c); var d = AHEmote.Find(c); Add("system", (string.IsNullOrEmpty(p.heroName) ? "You" : p.heroName) + " " + (d != null ? d.verb : c) + "."); return; }
+        if (c == "bots off" || c == "bots on") { AHBots.On = c == "bots on"; Add("system", c == "bots on" ? "Other travellers are back in the lands." : "Other travellers are hidden. /bots on brings them back."); return; }
         switch (c)
         {
             case "help": Add("system", "Commands: /wave /bow /nod /no /cheer /dance /sit /point /story /deep /map /where /time /bug /version"); return;
