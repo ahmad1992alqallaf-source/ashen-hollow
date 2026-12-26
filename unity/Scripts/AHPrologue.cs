@@ -23,7 +23,7 @@ public static class AHPrologue
     public static void Reset() { AHPrefs.DeleteKey(Key); }
     // every land load: start over cleanly (a load in the middle drops what was spawned with the old scene)
     static float readyAt = 1e9f;
-    public static void LandReady() { H("land" + stage); if (stage > 0 && (wyrm != null || spawn.Exists(x => x != null))) return; stage = 0; spawn.Clear(); wyrm = null; readyAt = Time.unscaledTime + 1.5f; if (veilGo != null) veilGo.SetActive(false); }
+    public static void LandReady() { H("land" + stage); if (stage > 0 && (wyrm != null || spawn.Exists(x => x != null))) return; stage = 0; spawn.Clear(); wyrm = null; readyAt = Time.unscaledTime + 3f; if (veilGo != null) veilGo.SetActive(false); }
 
     // from the training island's Tick: true while the prologue owns the island
     public static bool Tick(AHGame g, float dt)
@@ -81,7 +81,7 @@ public static class AHPrologue
         H("begin");
         stage = 1; t = 0f; spawn.Clear(); wyrm = null; home = g.player.transform.position;
         fade = 1f; fadeTo = 1f;
-        g.SetTimeOfDay(0.5f);   // dusk turning to night
+        g.SetTimeOfDay(0.455f);   // the last red light of dusk
         if (g.ui != null) g.ui.ShowWork(false);
         AHCine.Play(g, AHLoc.T("Dawnrest Isle", "جزيرة داون رست"), new[]
         {
