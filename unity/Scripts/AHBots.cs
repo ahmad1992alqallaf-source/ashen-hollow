@@ -52,8 +52,8 @@ public class AHBots : MonoBehaviour
     int Target()
     {
         bool mobile = Application.isMobilePlatform;
-        int n = PlayerInTown ? (mobile ? 8 : 11) : (mobile ? 4 : 6);
-        if (g.IsNight) n = Mathf.RoundToInt(n * 0.75f);
+        int n = PlayerInTown ? (mobile ? 14 : 20) : (mobile ? 7 : 10);   // a busy server: towns crowded, lands lively
+        if (g.IsNight) n = Mathf.RoundToInt(n * 0.85f);
         n -= AHNet.Peers.Count * 2;   // real heroes online take their places
         return Mathf.Max(0, n);
     }
@@ -282,7 +282,7 @@ public class AHBots : MonoBehaviour
         if ((drawT -= dt) <= 0f)
         {
             drawT = 0.5f;
-            int max = Application.isMobilePlatform ? 6 : 10;
+            int max = Application.isMobilePlatform ? 9 : 18;
             var near = new List<Bot>(bots); near.Sort((a, c) => (a.pos - pp).sqrMagnitude.CompareTo((c.pos - pp).sqrMagnitude));
             for (int i = 0; i < near.Count; i++)
             {
